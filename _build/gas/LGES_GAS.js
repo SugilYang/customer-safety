@@ -1,0 +1,213 @@
+/**
+ * 고객사 현장 안전 길잡이 — 출입 전 안전교육 앱 Google Apps Script (v3: 출입 전 체크 기록·관리자 메일 추가)
+ * 시트 탭(사용): 설정, 교육이수, 출입전체크(자동 생성)  — 나머지 내용 탭은 앱 파일(data.js)로 이관되어 사용하지 않음(삭제해도 무방)
+ * 설정 탭에 '체크_수신자' 행 추가: 출입 전 체크 결과를 받을 사내 관리자 이메일 (쉼표로 여러 명)
+ *
+ * 배포: 배포 > 새 배포 > 웹 앱 (실행: 나, 액세스: 모든 사용자)
+ * 최초 1회: setupTrigger() 실행 (매일 08시 만료 알림)
+ */
+var SHEET_ID = '15xfXsOc7MYl5wl1OcrWKi3VvLQmiz2HL8Oy1wPuIywg'; // 시트 ID (URL의 /d/ 와 /edit 사이)
+
+var TABS = { settings:'설정', slides:'슬라이드', ops:'규정원문', penalty:'벌점표', onestrike:'OneStrikeOut_작업중지',
+             worktypes:'작업별수칙', common:'공통수칙', highlights:'강조사항', changes:'변경이력', training:'교육이수', check:'출입전체크' };
+
+function ss(){ return SpreadsheetApp.openById(SHEET_ID); }
+
+function readTab(name){
+  var sh = ss().getSheetByName(name); if(!sh) return [];
+  var v = sh.getDataRange().getValues(); if(v.length<2) return [];
+  var head = v[0]; var out=[];
+  for(var i=1;i<v.length;i++){
+    if(v[i].join('')==='') continue;
+    var o={}; for(var j=0;j<head.length;j++){ var x=v[i][j]; if(x instanceof Date) x=Utilities.formatDate(x,'Asia/Seoul','yyyy-MM-dd'); o[head[j]]=x; }
+    out.push(o);
+  }
+  return out;
+}
+function getSettings(){
+  var o={}; readTab(TABS.settings).forEach(function(r){ o[r['키']]=r['값']; }); return o;
+}
+function json(obj){
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e){
+  var a = (e && e.parameter && e.parameter.action) || 'data';
+  try{
+    if(a==='data'){ // 앱 설정값만 제공 (내용은 앱 파일 data.js 에 내장)
+      var s = getSettings(); delete s['관리자_비밀번호']; delete s['관리자_알림_이메일'];
+      return json({ settings:s, generated:new Date().toISOString() });
+    }
+    if(a==='list'){
+      var st = getSettings();
+      if(String(e.parameter.pw||'') !== String(st['관리자_비밀번호']||'')) return json({ok:false, error:'비밀번호가 틀립니다'});
+      var rows = readTab(TABS.training); var today = startOfDay(new Date());
+      rows.forEach(function(r){ r.daysLeft = Math.round((startOfDay(String(r['만료일']))-today)/86400000);
+        r.status = r.daysLeft<0 ? '만료' : (r.daysLeft<=30 ? '만료임박' : '유효'); });
+      rows.sort(function(a,b){ return new Date(b['이수일시'])-new Date(a['이수일시']); });
+      return json({ok:true, rows:rows, validMonths: st['유효기간_개월']});
+    }
+    if(a==='check'){ // 이름/연락처로 본인 상태 조회
+      var q = String(e.parameter.q||'').trim(); var rows2 = readTab(TABS.training).filter(function(r){ return q && (String(r['이름'])===q || String(r['연락처']).replace(/\D/g,'').slice(-4)===q.slice(-4)); });
+      return json({ok:true, rows:rows2.map(function(r){ return {이름:r['이름'], 업체명:r['업체명'], 이수일시:r['이수일시'], 만료일:r['만료일']}; })});
+    }
+    return json({ok:false, error:'unknown action'});
+  }catch(err){ return json({ok:false, error:String(err)}); }
+}
+
+function doPost(e){
+  try{
+    var p = JSON.parse(e.postData.contents || '{}');
+    if(p.type==='check') return saveCheck(p);
+    if(!p.name || !p.company || !p.phone || !p.email) return json({ok:false, error:'필수 항목 누락'});
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) return json({ok:false, error:'이메일 형식 오류'});
+    var st = getSettings(); var months = Number(st['유효기간_개월']||6);
+    var now = new Date(); var exp = new Date(now); exp.setMonth(exp.getMonth()+months);
+    var sh = ss().getSheetByName(TABS.training);
+    sh.appendRow([Utilities.formatDate(now,'Asia/Seoul','yyyy-MM-dd HH:mm'), String(p.name).trim(), String(p.company).trim(), String(p.phone).trim(), String(p.email).trim().toLowerCase(),
+                  Utilities.formatDate(exp,'Asia/Seoul','yyyy-MM-dd'), '', '', '', p.note||'']);
+    try{ sendCompletionMail(p, exp, st); }catch(err){}
+    return json({ok:true, expire: Utilities.formatDate(exp,'Asia/Seoul','yyyy-MM-dd')});
+  }catch(err){ return json({ok:false, error:String(err)}); }
+}
+
+function mailBtn(url, label){
+  if(!url) return '';
+  return '<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0 20px"><tr><td style="background:#00806F;border-radius:8px">'
+       + '<a href="'+url+'" style="display:inline-block;padding:12px 22px;font-family:sans-serif;font-size:14px;font-weight:bold;color:#ffffff;text-decoration:none">'+label+'</a></td></tr></table>';
+}
+function sendCompletionMail(p, exp, st){
+  var url = st['앱_URL']||'';
+  MailApp.sendEmail({ to:p.email, name: st['발신자_이름']||'ETS 안전관리', subject:'[ETS] 고객사 현장 출입 전 안전교육 이수 확인',
+    htmlBody: '<div style="font-family:sans-serif;font-size:14px;line-height:1.7;color:#222">'
+      +'<p style="margin:0 0 12px"><b>'+esc(p.name)+'</b>님 ('+esc(p.company)+'), 고객사(LG에너지솔루션) 현장 출입 전 안전교육을 이수하셨습니다.</p>'
+      +'<table style="border-collapse:collapse;margin:0 0 12px"><tr><td style="padding:4px 12px 4px 0;color:#666">이수일</td><td style="padding:4px 12px"><b>'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd')+'</b></td></tr>'
+      +'<tr><td style="padding:4px 12px 4px 0;color:#666">유효기간</td><td style="padding:4px 12px"><b>'+Utilities.formatDate(exp,'Asia/Seoul','yyyy-MM-dd')+'</b>까지</td></tr></table>'
+      +'<p style="margin:0">만료 전 다시 교육을 받으시면 됩니다. 안전수칙은 언제든 아래 앱에서 검색하실 수 있습니다.</p>'
+      +mailBtn(url,'앱 열기')
+      +'<p style="color:#888;font-size:12px;margin:0">본 메일은 자동 발송되었습니다. — '+esc(st['발신자_이름']||'ETS 안전관리')+'</p></div>' });
+}
+
+
+/* ===== 출입 전 체크 (현장관리책임자) ===== */
+var CHECK_HEADER = ['접수번호','일시','현장','프로젝트','최종확인자','연락처','소속','투입인원','작업종류','항목수','확인','미비','미비내역','메일수신자'];
+function checkSheet(){
+  var s = ss().getSheetByName(TABS.check);
+  if(!s){ s = ss().insertSheet(TABS.check); s.appendRow(CHECK_HEADER); s.setFrozenRows(1); }
+  return s;
+}
+function saveCheck(p){
+  if(!p.site || !p.project || !p.name || !p.phone) return json({ok:false, error:'필수 항목 누락'});
+  var st = getSettings(); var now = new Date();
+  var sh = checkSheet();
+  var ymd = Utilities.formatDate(now,'Asia/Seoul','yyyyMMdd');
+  var seq = 1; var last = sh.getLastRow();
+  if(last>1){ var prev = String(sh.getRange(last,1).getValue()); if(prev.indexOf('CK'+ymd)===0) seq = Number(prev.split('-')[1]||0)+1; }
+  var no = 'CK'+ymd+'-'+('0'+seq).slice(-2);
+  var items = p.items||[]; var miss = items.filter(function(i){ return !i.ok; });
+  var missTxt = miss.map(function(i){ return '['+i.tag+'] '+i.text+' — '+(i.reason||''); }).join('\n');
+  var to = String(st['체크_수신자']||'').split(/[,;\s]+/).filter(Boolean);
+  var admin = st['관리자_알림_이메일']; if(admin && to.indexOf(admin)<0) to.push(admin);
+  var at = Utilities.formatDate(now,'Asia/Seoul','yyyy-MM-dd HH:mm');
+  sh.appendRow([no, at, p.site, p.project, p.name, p.phone, p.company||'', p.headcount||'', (p.works||[]).join(', '), items.length, items.length-miss.length, miss.length, missTxt, to.join(', ')]);
+  var summary = miss.length ? ('확인 '+(items.length-miss.length)+' / 미비 '+miss.length+'개') : ('전 항목 확인 ('+items.length+'개)');
+  try{ sendCheckMail(p, no, at, items, miss, to, st); }catch(err){ Logger.log(err); }
+  return json({ok:true, no:no, at:at, summary:summary});
+}
+function sendCheckMail(p, no, at, items, miss, to, st){
+  if(!to.length) return;
+  var date = at.slice(0,10).replace(/-/g,'.');
+  var subject = '[출입 전 체크] '+date+' · '+p.site+' · '+p.project+' · 최종확인 '+p.name + (miss.length ? ' — 미비 '+miss.length+'건' : ' — 전 항목 확인');
+  var td = 'padding:6px 10px;border:1px solid #e3e8e5;font-size:13px;vertical-align:top';
+  var th = td+';background:#f1f5f3;color:#555;white-space:nowrap;width:110px';
+  var rows = items.map(function(i){
+    var ok = i.ok;
+    return '<tr><td style="'+td+';text-align:center;width:36px;font-weight:bold;color:'+(ok?'#00806F':'#c9342c')+'">'+(ok?'✓':'✕')+'</td>'
+         + '<td style="'+td+';color:#888;white-space:nowrap">'+esc(i.tag)+'</td>'
+         + '<td style="'+td+(ok?'':';background:#fff5f5')+'">'+esc(i.text)+(ok?'':'<br><span style="color:#c9342c">사유: '+esc(i.reason||'')+'</span>')+'</td></tr>';
+  }).join('');
+  var head = miss.length
+    ? '<p style="margin:0 0 12px;padding:10px 14px;background:#fde8e8;border-radius:8px;color:#9b1c1c;font-weight:bold">미비 항목 '+miss.length+'건 — 사유를 확인하고 작업 시작 전 조치 여부를 현장에 확인해 주세요.</p>'
+    : '<p style="margin:0 0 12px;padding:10px 14px;background:#e6f4f1;border-radius:8px;color:#0A5A4E;font-weight:bold">전 항목 확인 완료 ('+items.length+'개)</p>';
+  var html = '<div style="font-family:sans-serif;font-size:14px;line-height:1.6;color:#222">'
+    + '<p style="margin:0 0 10px;font-size:16px"><b>고객사 현장 출입 전 체크</b> <span style="color:#888;font-size:13px">접수번호 '+no+'</span></p>'
+    + head
+    + '<table style="border-collapse:collapse;margin:0 0 14px">'
+    + '<tr><td style="'+th+'">일시</td><td style="'+td+'">'+esc(at)+'</td></tr>'
+    + '<tr><td style="'+th+'">현장</td><td style="'+td+'">LG에너지솔루션 오창 '+esc(p.site)+'</td></tr>'
+    + '<tr><td style="'+th+'">프로젝트·작업</td><td style="'+td+'"><b>'+esc(p.project)+'</b></td></tr>'
+    + '<tr><td style="'+th+'">최종확인자</td><td style="'+td+'"><b>'+esc(p.name)+'</b> ('+esc(p.company||'')+') · '+esc(p.phone)+'</td></tr>'
+    + '<tr><td style="'+th+'">투입 인원</td><td style="'+td+'">'+esc(p.headcount||'-')+'명</td></tr>'
+    + '<tr><td style="'+th+'">작업 종류</td><td style="'+td+'">'+esc((p.works||[]).join(', ')||'일반 작업')+'</td></tr></table>'
+    + '<table style="border-collapse:collapse;width:100%;max-width:720px">'+rows+'</table>'
+    + '<p style="color:#888;font-size:12px;margin:14px 0 0">본 메일은 「고객사 현장 안전 길잡이」 앱에서 현장관리책임자가 체크를 완료하면 자동 발송됩니다. 기록은 구글 시트 "출입전체크" 탭에 저장됩니다. — '+esc(st['발신자_이름']||'ETS 안전관리')+'</p></div>';
+  MailApp.sendEmail({ to: to.join(','), name: st['발신자_이름']||'ETS 안전관리', subject: subject, htmlBody: html });
+}
+/* 테스트: 스크립트 편집기에서 testCheckMail() 실행 → 설정 탭 체크_수신자에게 샘플 메일 */
+function testCheckMail(){
+  var st=getSettings(); var to=String(st['체크_수신자']||'').split(/[,;\s]+/).filter(Boolean); if(st['관리자_알림_이메일']) to.push(st['관리자_알림_이메일']);
+  var items=[{tag:'허가서',text:'안전작업허가서 발행·전원 서명, 현장 비치',ok:true},{tag:'보호구',text:'전원 안전모(턱끈)·안전화·보안경 착용',ok:true},{tag:'🔥',text:'소화기 3.3kg 2개 5m 이내',ok:false,reason:'1개뿐 — 09시 추가 반입 예정'}];
+  sendCheckMail({site:'EP2',project:'(테스트) OC9 설비 셋업',name:'홍길동',phone:'010-0000-0000',company:'주식회사 이티에스',headcount:'4',works:['화기 (용접·그라인더)']}, 'CK'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd')+'-00', Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm'), items, items.filter(function(i){return !i.ok;}), to, st);
+}
+
+/** 매일 실행: 만료 30/7/1일 전 알림 (설정 탭 알림_일수) */
+function sendExpiryReminders(){
+  var st = getSettings(); var days = String(st['알림_일수']||'30,7,1').split(',').map(function(x){return Number(x.trim());}).filter(function(x){return x>0;}).sort(function(a,b){return b-a;});
+  var colOf = {30:'알림30', 7:'알림7', 1:'알림1'};
+  var sh = ss().getSheetByName(TABS.training); var v = sh.getDataRange().getValues(); if(v.length<2) return;
+  var head = v[0]; var idx = {}; head.forEach(function(h,i){ idx[h]=i; });
+  var today = startOfDay(new Date()); var url = st['앱_URL']||''; var sent=[];
+  // 같은 이메일로 여러 건이면 가장 최근 만료일만 기준
+  var latest = {};
+  for(var i=1;i<v.length;i++){ var em=String(v[i][idx['이메일']]||'').trim().toLowerCase(); if(!em) continue; var ex=startOfDay(v[i][idx['만료일']] instanceof Date ? v[i][idx['만료일']] : String(v[i][idx['만료일']])); if(!latest[em] || ex>latest[em].ex) latest[em]={ex:ex,row:i}; }
+  Object.keys(latest).forEach(function(em){
+    var i = latest[em].row; var ex = latest[em].ex; var left = Math.round((ex-today)/86400000);
+    for(var k=0;k<days.length;k++){
+      var d = days[k]; var col = colOf[d] || ('알림'+d); if(idx[col]===undefined) continue;
+      var nextSmaller = days[k+1]||0;
+      // 해당 구간(d일 전 ~ 다음 단계 직전)에 들어왔고 아직 안 보냈으면 발송 (서버 중단 등으로 정확히 d일에 못 보내도 보완)
+      if(left<=d && left>nextSmaller-1 && left>=0 && !v[i][idx[col]]){
+        var name=v[i][idx['이름']], comp=v[i][idx['업체명']];
+        try{
+          MailApp.sendEmail({ to:em, name: st['발신자_이름']||'ETS 안전관리', subject:'[ETS] 고객사 현장 안전교육 유효기간 '+(left===0?'오늘':left+'일 후')+' 만료 — 재교육 안내',
+            htmlBody:'<div style="font-family:sans-serif;font-size:14px;line-height:1.7;color:#222"><p style="margin:0 0 12px"><b>'+esc(name)+'</b>님 ('+esc(comp)+'),</p>'
+              +'<p style="margin:0 0 12px">고객사(LG에너지솔루션) 현장 출입 전 안전교육 유효기간이 <b style="color:#b00020">'+Utilities.formatDate(ex,'Asia/Seoul','yyyy-MM-dd')+'</b>에 만료됩니다. ('+(left===0?'오늘':left+'일 남음')+')</p>'
+              +'<p style="margin:0">만료 후에는 고객사 현장 출입이 불가하니 아래 앱에서 재교육(약 5분)을 받아 주세요.</p>'
+              +mailBtn(url,'재교육 받기')
+              +'<p style="color:#888;font-size:12px;margin:0">본 메일은 자동 발송되었습니다. — '+esc(st['발신자_이름']||'ETS 안전관리')+'</p></div>' });
+          sh.getRange(i+1, idx[col]+1).setValue(Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd'));
+          sent.push(name+'('+left+'일)');
+        }catch(err){ Logger.log('mail fail '+em+' '+err); }
+        break;
+      }
+    }
+  });
+  var admin = st['관리자_알림_이메일'];
+  if(admin && sent.length){ try{ MailApp.sendEmail(admin, '[ETS] LGES 안전교육 만료 알림 발송 '+sent.length+'건', sent.join('\n')); }catch(err){} }
+  Logger.log('sent: '+sent.join(', '));
+}
+
+/** 테스트: 아래 주소로 '이수 확인' 메일과 '만료 7일 전 안내' 메일을 보냄 (시트에는 기록하지 않음) */
+function testMail(){
+  var TO = 'sgyang@ets1.co.kr';
+  var st = getSettings(); var url = st['앱_URL']||'';
+  var exp = new Date(); exp.setMonth(exp.getMonth()+Number(st['유효기간_개월']||6));
+  sendCompletionMail({ name:'양수길', company:'주식회사 이티에스', email:TO }, exp, st);
+  var ex7 = new Date(); ex7.setDate(ex7.getDate()+7);
+  MailApp.sendEmail({ to:TO, name: st['발신자_이름']||'ETS 안전관리', subject:'[ETS] 고객사 현장 안전교육 유효기간 7일 후 만료 — 재교육 안내 (테스트)',
+    htmlBody:'<div style="font-family:sans-serif;font-size:14px;line-height:1.7;color:#222"><p style="margin:0 0 12px"><b>양수길</b>님 (주식회사 이티에스),</p>'
+      +'<p style="margin:0 0 12px">고객사(LG에너지솔루션) 현장 출입 전 안전교육 유효기간이 <b style="color:#b00020">'+Utilities.formatDate(ex7,'Asia/Seoul','yyyy-MM-dd')+'</b>에 만료됩니다. (7일 남음)</p>'
+      +'<p style="margin:0">만료 후에는 고객사 현장 출입이 불가하니 아래 앱에서 재교육(약 5분)을 받아 주세요.</p>'
+      +mailBtn(url,'재교육 받기')
+      +'<p style="color:#888;font-size:12px;margin:0">본 메일은 자동 발송되었습니다. — '+esc(st['발신자_이름']||'ETS 안전관리')+'</p></div>' });
+  Logger.log('테스트 메일 2통 발송: '+TO);
+}
+
+function setupTrigger(){
+  ScriptApp.getProjectTriggers().forEach(function(t){ if(t.getHandlerFunction()==='sendExpiryReminders') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sendExpiryReminders').timeBased().everyDays(1).atHour(8).create();
+  Logger.log('매일 08시 만료 알림 트리거 등록 완료');
+}
+function clearCache(){ CacheService.getScriptCache().remove('data'); }
+function startOfDay(d){ if(typeof d==='string'){ var m=d.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) return new Date(+m[1],+m[2]-1,+m[3]); d=new Date(d); } return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }

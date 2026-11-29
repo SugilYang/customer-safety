@@ -6,6 +6,7 @@ css=open(base+'_css.txt',encoding='utf-8').read()
 train=open(base+'_train.js',encoding='utf-8').read()
 ops_fn=open(base+'_ops.js',encoding='utf-8').read()
 pen=open(base+'_pen.js',encoding='utf-8').read()
+check=open(base+'_check.js',encoding='utf-8').read()
 
 GAS='https://script.google.com/macros/s/AKfycbxLZvGIZvX2daaUTSKVGgOfpLOZV1JOiJeJFmazq_Diaxx2OW8VIACi_w9No29K3f_bKg/exec'
 
@@ -98,6 +99,24 @@ ul.sub li:before{content:none}
 .more-list button span{font-size:22px}
 .more-list button small{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:1px}
 .more-list button i{margin-left:auto;font-style:normal;color:var(--mute)}
+.hero3{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--g);color:var(--ink);border-radius:16px;padding:12px 14px;margin:-2px 0 12px;text-align:left;width:100%}
+.hero3 .i{font-size:26px;flex:none}.hero3 b{display:block;font-size:15px;color:var(--g)}.hero3 small{display:block;font-size:12px;color:var(--mute);margin-top:2px}.hero3 .go{margin-left:auto;flex:none;background:var(--g);color:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px}
+.ckcard h3 small{margin-left:auto;font-size:12px;color:var(--mute);font-weight:500}
+.ckhelp{font-size:13px;color:var(--mute);margin:4px 0 10px;line-height:1.5}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:14px}.seg button.on{border-color:var(--g);background:var(--g3);color:var(--g)}
+.ckworks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}.ckworks button{display:flex;align-items:center;gap:8px;padding:11px 10px;border:1.5px solid var(--line);border-radius:12px;background:#fff;text-align:left;font-size:13.5px;line-height:1.3}.ckworks button span{font-size:20px;flex:none}.ckworks button.on{border-color:var(--g);background:var(--g3);color:var(--g);font-weight:700}
+.ckall{text-align:right;margin:-4px 0 8px}
+.cklist{list-style:none;margin:0;padding:0}.cklist li{display:grid;grid-template-columns:1fr auto;align-items:stretch;border-bottom:1px solid var(--line)}
+.cklist .ckmain{display:flex;gap:10px;align-items:flex-start;padding:11px 4px 11px 0;text-align:left;background:none}
+.cklist .box{flex:none;width:26px;height:26px;border:2px solid #b9c4bf;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;margin-top:1px}
+.cklist .tx{font-size:14px;line-height:1.4}.cklist .tx small{display:block;font-size:11px;color:var(--mute);margin-bottom:1px}
+.cklist .ckno{width:36px;color:#b9c4bf;font-size:16px;background:none;border-left:1px solid var(--line);margin:8px 0}
+.cklist li.y .box{background:var(--g);border-color:var(--g);color:#fff}.cklist li.y .tx{color:var(--mute)}
+.cklist li.n .box{background:#fde8e8;border-color:#c9342c;color:#c9342c}.cklist li.n .ckno{color:#c9342c}
+.cklist .ckreason{grid-column:1/-1;margin:0 0 10px;padding:9px 12px;border:1.5px solid #c9342c;border-radius:8px;font-size:13.5px;background:#fff8f8}
+.ckwarn{font-size:13px;color:#c9342c;background:#fde8e8;border-radius:8px;padding:8px 12px;margin:10px 0 0}
+.ckbtns{display:flex;gap:10px;margin-top:16px}.ckbtns .btn.ghost{flex:0 0 30%}
+.ckdone{text-align:center}.ckdone .big{font-size:48px;margin:6px 0}.ckkv{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 12px;text-align:left}.ckkv td{padding:6px 8px;border-bottom:1px solid var(--line)}.ckkv td:first-child{color:var(--mute);white-space:nowrap;width:34%}
 '''
 
 # 기존 CSS에서 .topics 등 충돌 없음. hero 등은 유지(교육 인트로에서 미사용).
@@ -188,7 +207,7 @@ function goBack(){ if(history.state && history.state.view){ history.back(); } el
 window.addEventListener('popstate', e => { apply((e.state && e.state.view) ? e.state : {view:'home'}); });
 try{ history.replaceState({view:'home'}, ''); }catch(e){}
 function render(){
-  const navMap={home:'home',search:'search',guide:'search',train:'train',result:'train',more:'more',ops:'more',penalty:'more',detail:'more',status:'more'};
+  const navMap={home:'home',search:'search',guide:'search',train:'train',result:'train',more:'more',ops:'more',penalty:'more',detail:'more',status:'more',check:'home'};
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===navMap[view]));
   $('#backBtn').classList.toggle('hid', view==='home');
   const m=$('#main');
@@ -201,6 +220,7 @@ function render(){
   else if(view==='penalty') m.innerHTML=penaltyView();
   else if(view==='detail') m.innerHTML=detailView();
   else if(view==='status') m.innerHTML=statusView();
+  else if(view==='check') m.innerHTML=checkView();
   if(view==='train' && T.started && !T.finished) startTimer();
 }
 const TOPICS = () => (D.guides||[]).slice(0,12);
@@ -230,6 +250,7 @@ function homeView(){
     <div class="topics">${TOPICS().map(g=>`<button onclick="go('guide','${g.id}')"><span>${g['아이콘']}</span>${esc(g['짧은이름']||g['제목'])}</button>`).join('')}</div>
   </div>
   <button class="hero2" onclick="go('train')"><span class="i">▶</span><span><b>처음 출입이면 교육부터</b><small>${D.slides.length}장 · 약 ${Math.ceil(D.slides.length*Number(setting('장당_초',30))/60)}분 · 이수 후 ${esc(setting('유효기간_개월',6))}개월 유효</small></span><span class="go">시작</span></button>
+  <button class="hero3" onclick="go('check')"><span class="i">☑️</span><span><b>출입 전 체크</b><small>현장관리책임자 · 작업 시작 전 2분 · 완료 시 사내 관리자에게 자동 전달</small></span><span class="go">작성</span></button>
   <div class="acc" id="accOS"><button onclick="this.parentNode.classList.toggle('open')"><span><span style="white-space:nowrap">⛔ 1회 적발 시 바로 퇴출</span> — <span style="white-space:nowrap">7가지</span></span><span class="ar">›</span></button>
     <div class="bd"><ol class="list" style="font-size:14px">${os.map(r=>`<li>${esc(r['위반내역'])}</li>`).join('')}</ol>
     <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">근로자 영구 퇴출 · 회사 거래제한 (26.10.1 시행, LG에너지솔루션 One Strike Out)</p></div></div>
@@ -350,7 +371,7 @@ function detailView(){
   <div class="sec">월별 협의체 강조사항</div>${hl.map(h=>`<div class="card" style="padding:12px 14px"><div class="tag"><span class="pill gray">${esc(h['월'])}</span></div><h4 style="margin:4px 0 6px;font-size:14.5px">${esc(h['제목'])}</h4><p style="margin:0;font-size:13.5px">${esc(h['내용'])}</p><div class="src">${esc(h['출처'])}</div></div>`).join('')}`;
 }
 
-''' + train + ops_fn + pen + '''
+''' + train + ops_fn + pen + check + '''
 showSplash(); loadData(); setTimeout(flushQueue, 2000);
 </script>
 </body>

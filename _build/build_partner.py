@@ -19,6 +19,7 @@ R('<img class="lgo lglogo" src="../img/lg_logo.png" alt="LG"><div class="x"></di
 # 교육 탭·홈 교육 버튼 제거
 s=re.sub(r'<button data-v="train" onclick="go\(\'train\'\)">.*?</button>','',s,count=1)
 s=re.sub(r'<button class="hero2" onclick="go\(\'train\'\)">.*?</button>','',s,count=1,flags=re.S)
+s=re.sub(r'<button class="hero3" onclick="go\(\'check\'\)">.*?</button>','',s,count=1,flags=re.S)
 # 더보기: 이수확인·관리자·ETS포털 제거
 R(",['✓','내 교육 이수 확인','이름 또는 연락처 뒤 4자리로 조회','status']]","]")
 R("${adminBtn}${portalBtn}</div>","</div>")
