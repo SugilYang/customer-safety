@@ -92,7 +92,7 @@ function sendCompletionMail(p, exp, st){
 
 
 /* ===== 출입 전 체크 (현장관리책임자) ===== */
-var CHECK_RECEIVERS = ['이근창','온형돈','정봉식','안덕근'];   // 다우오피스 이름 기준 (사번은 API로 자동 조회)
+var CHECK_RECEIVERS = ['이근창','온형돈','정봉식','안덕근','이상철'];   // 다우오피스 이름 기준 (사번은 API로 자동 조회)
 var CHECK_SENDER    = '양수길';
 var DAOU_API = 'https://api.daouoffice.com/public/v1/';
 var APP_URL_DEFAULT = 'https://sugilyang.github.io/customer-safety/';
