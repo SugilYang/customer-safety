@@ -130,15 +130,14 @@ function checkSubject(p, at, miss){
   return '[현장 투입 전 약속] '+date+' · '+p.site+' · '+p.project+' · '+p.name+' — 서약 완료 (7대 고위험: '+(p.q7||'-')+')';
 }
 function checkHtml(p, no, at, items, miss, st){
-  var td = 'padding:6px 10px;border:1px solid #e3e8e5;font-size:13px;vertical-align:top';
+  var td = 'padding:7px 10px;border:1px solid #e3e8e5;font-size:13px;vertical-align:top;word-break:keep-all;line-height:1.5';
   var th = td+';background:#f1f5f3;color:#555;white-space:nowrap;width:110px';
   var rows = items.map(function(i){
-    return '<tr><td style="'+td+';text-align:center;width:36px;font-weight:bold;color:#00806F">✓</td>'
-         + '<td style="'+td+';color:#888;white-space:nowrap">'+esc(i.tag)+'</td>'
-         + '<td style="'+td+'">'+esc(i.text)+'</td></tr>';
+    return '<tr><td style="'+td+';text-align:center;width:30px;font-weight:bold;color:#00806F">✓</td>'
+         + '<td style="'+td+'"><span style="display:block;font-size:11.5px;color:#888">'+esc(i.tag)+'</span>'+esc(i.text)+'</td></tr>';
   }).join('');
   var hr = p.q7==='공유 완료';
-  return '<div style="font-family:sans-serif;font-size:14px;line-height:1.6;color:#222;max-width:640px">'
+  return '<div style="font-family:sans-serif;font-size:14px;line-height:1.6;color:#222;max-width:640px;word-break:keep-all">'
     + '<p style="margin:0 0 10px;font-size:16px"><b>현장 투입 전 10가지 약속</b> <span style="color:#888;font-size:13px">접수번호 '+no+'</span></p>'
     + '<p style="margin:0 0 12px;padding:10px 14px;background:#e6f4f1;border-radius:8px;color:#0A5A4E;font-weight:bold">10가지 약속 체크 및 서약 완료</p>'
     + '<table style="border-collapse:collapse;width:100%;margin:0 0 14px">'
