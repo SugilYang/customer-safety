@@ -1,5 +1,5 @@
 /**
- * 고객사 현장 안전 길잡이 — 출입 전 안전교육 앱 Google Apps Script (v3: 출입 전 체크 기록·관리자 메일 추가)
+ * 고객사 현장 안전 길잡이 — 출입 전 안전교육 앱 Google Apps Script (v3: 현장 투입 전 10가지 약속 기록·다우오피스 알림)
  * 시트 탭(사용): 설정, 교육이수, 출입전체크(자동 생성)  — 나머지 내용 탭은 앱 파일(data.js)로 이관되어 사용하지 않음(삭제해도 무방)
  * 출입 전 체크 결과는 다우오피스 알림 API(push+메일)로 CHECK_RECEIVERS(이름)에게 발송 — 공수입력 앱과 동일 방식
  * 스크립트 속성(프로젝트 설정 > 스크립트 속성)에 DAOU_CLIENT_ID, DAOU_CLIENT_SECRET 등록 필요 (ets-labor GAS와 같은 값)
@@ -92,11 +92,11 @@ function sendCompletionMail(p, exp, st){
 
 
 /* ===== 출입 전 체크 (현장관리책임자) ===== */
-var CHECK_RECEIVERS = ['이근창','온형돈','정봉식','안덕근','이상철'];   // 다우오피스 이름 기준 (사번은 API로 자동 조회)
+var CHECK_RECEIVERS = ['정봉식','이근창','온형돈','박상철','이상철','양수길','김민섭','배성국'];   // 다우오피스 이름 기준 (사번은 API로 자동 조회)
 var CHECK_SENDER    = '양수길';
 var DAOU_API = 'https://api.daouoffice.com/public/v1/';
 var APP_URL_DEFAULT = 'https://sugilyang.github.io/customer-safety/';
-var CHECK_HEADER = ['접수번호','일시','현장','프로젝트','최종확인자','연락처','소속','투입인원','작업종류','항목수','확인','미비','미비내역','알림발송'];
+var CHECK_HEADER = ['접수번호','일시','현장','프로젝트','현장관리책임자','연락처','소속','투입인원','7대고위험','항목수','확인','미비','서약','알림발송'];
 function checkSheet(){
   var s = ss().getSheetByName(TABS.check);
   if(!s){ s = ss().insertSheet(TABS.check); s.appendRow(CHECK_HEADER); s.setFrozenRows(1); }
@@ -115,7 +115,7 @@ function saveCheck(p){
   var to = String(st['체크_수신자']||'').split(/[,;\s]+/).filter(Boolean);
   var admin = st['관리자_알림_이메일']; if(admin && to.indexOf(admin)<0) to.push(admin);
   var at = Utilities.formatDate(now,'Asia/Seoul','yyyy-MM-dd HH:mm');
-  sh.appendRow([no, at, p.site, p.project, p.name, p.phone, p.company||'', p.headcount||'', (p.works||[]).join(', '), items.length, items.length-miss.length, miss.length, missTxt, '']);
+  sh.appendRow([no, at, p.site, p.project, p.name, p.phone, p.company||'', p.headcount||'', p.q7||'', items.length, items.length-miss.length, miss.length, p.oath?'서약 완료':'', '']);
   var summary = miss.length ? ('확인 '+(items.length-miss.length)+' / 미비 '+miss.length+'개') : ('전 항목 확인 ('+items.length+'개)');
   var sent = '';
   try{ sent = sendCheckNoti(p, no, at, items, miss, st); }catch(err){ Logger.log('noti fail: '+err); }
@@ -125,32 +125,30 @@ function saveCheck(p){
 }
 function checkSubject(p, at, miss){
   var date = at.slice(0,10).replace(/-/g,'.');
-  return '[출입 전 체크] '+date+' · '+p.site+' · '+p.project+' · 최종확인 '+p.name + (miss.length ? ' — 미비 '+miss.length+'건' : ' — 전 항목 확인');
+  return '[현장 투입 전 약속] '+date+' · '+p.site+' · '+p.project+' · '+p.name+' — 서약 완료 (7대 고위험: '+(p.q7||'-')+')';
 }
 function checkHtml(p, no, at, items, miss, st){
   var td = 'padding:6px 10px;border:1px solid #e3e8e5;font-size:13px;vertical-align:top';
   var th = td+';background:#f1f5f3;color:#555;white-space:nowrap;width:110px';
   var rows = items.map(function(i){
-    var ok = i.ok;
-    return '<tr><td style="'+td+';text-align:center;width:36px;font-weight:bold;color:'+(ok?'#00806F':'#c9342c')+'">'+(ok?'✓':'✕')+'</td>'
+    return '<tr><td style="'+td+';text-align:center;width:36px;font-weight:bold;color:#00806F">✓</td>'
          + '<td style="'+td+';color:#888;white-space:nowrap">'+esc(i.tag)+'</td>'
-         + '<td style="'+td+(ok?'':';background:#fff5f5')+'">'+esc(i.text)+(ok?'':'<br><span style="color:#c9342c">사유: '+esc(i.reason||'')+'</span>')+'</td></tr>';
+         + '<td style="'+td+'">'+esc(i.text)+'</td></tr>';
   }).join('');
-  var head = miss.length
-    ? '<p style="margin:0 0 12px;padding:10px 14px;background:#fde8e8;border-radius:8px;color:#9b1c1c;font-weight:bold">미비 항목 '+miss.length+'건 — 사유를 확인하고 작업 시작 전 조치 여부를 현장에 확인해 주세요.</p>'
-    : '<p style="margin:0 0 12px;padding:10px 14px;background:#e6f4f1;border-radius:8px;color:#0A5A4E;font-weight:bold">전 항목 확인 완료 ('+items.length+'개)</p>';
+  var hr = p.q7==='공유 완료';
   return '<div style="font-family:sans-serif;font-size:14px;line-height:1.6;color:#222">'
-    + '<p style="margin:0 0 10px;font-size:16px"><b>고객사 현장 출입 전 체크</b> <span style="color:#888;font-size:13px">접수번호 '+no+'</span></p>'
-    + head
+    + '<p style="margin:0 0 10px;font-size:16px"><b>현장 투입 전 10가지 약속</b> <span style="color:#888;font-size:13px">접수번호 '+no+'</span></p>'
+    + '<p style="margin:0 0 12px;padding:10px 14px;background:#e6f4f1;border-radius:8px;color:#0A5A4E;font-weight:bold">10가지 약속 체크 및 서약 완료</p>'
     + '<table style="border-collapse:collapse;margin:0 0 14px">'
     + '<tr><td style="'+th+'">일시</td><td style="'+td+'">'+esc(at)+'</td></tr>'
     + '<tr><td style="'+th+'">현장</td><td style="'+td+'">LG에너지솔루션 오창 '+esc(p.site)+'</td></tr>'
     + '<tr><td style="'+th+'">프로젝트·작업</td><td style="'+td+'"><b>'+esc(p.project)+'</b></td></tr>'
-    + '<tr><td style="'+th+'">최종확인자</td><td style="'+td+'"><b>'+esc(p.name)+'</b> ('+esc(p.company||'')+') · '+esc(p.phone)+'</td></tr>'
+    + '<tr><td style="'+th+'">현장관리책임자</td><td style="'+td+'"><b>'+esc(p.name)+'</b> ('+esc(p.company||'')+') · '+esc(p.phone)+'</td></tr>'
     + '<tr><td style="'+th+'">투입 인원</td><td style="'+td+'">'+esc(p.headcount||'-')+'명</td></tr>'
-    + '<tr><td style="'+th+'">작업 종류</td><td style="'+td+'">'+esc((p.works||[]).join(', ')||'일반 작업')+'</td></tr></table>'
+    + '<tr><td style="'+th+'">7대 고위험</td><td style="'+td+(hr?';color:#c9342c;font-weight:bold':'')+'">'+esc(p.q7||'-')+(hr?' (고위험 작업 — 사전신고방 공유)':'')+'</td></tr></table>'
     + '<table style="border-collapse:collapse;width:100%;max-width:720px">'+rows+'</table>'
-    + '<p style="color:#888;font-size:12px;margin:14px 0 0">본 알림은 「고객사 현장 안전 길잡이」 앱에서 현장관리책임자가 출입 전 체크를 완료하면 자동 발송됩니다. 기록은 구글 시트 "출입전체크" 탭에 저장됩니다. — '+esc(st['발신자_이름']||'ETS 안전관리')+'</p></div>';
+    + '<p style="margin:12px 0 0;padding:10px 14px;border:2px solid #00806F;border-radius:8px;font-weight:bold">✓ 상기 10가지를 정확히 이행하고, 작업 중에도 안전절차에 따라 준수하겠습니다.</p>'
+    + '<p style="color:#888;font-size:12px;margin:14px 0 0">본 알림은 「고객사 현장 안전 길잡이」 앱에서 현장관리책임자가 현장 투입 전 10가지 약속을 체크·서약하면 자동 발송됩니다. 기록은 구글 시트 "출입전체크" 탭에 저장됩니다.</p></div>';
 }
 
 /* --- 다우오피스 알림 API (공수입력 앱과 동일) --- */
@@ -190,7 +188,7 @@ function sendCheckNoti(p, no, at, items, miss, st){
   if(!receivers.length) throw new Error('수신자 사번을 찾지 못함: '+CHECK_RECEIVERS.join(','));
   var sender = map[CHECK_SENDER] || receivers[0];
   var subject = checkSubject(p, at, miss);
-  var push = (miss.length ? '🔴 ' : '✅ ') + '[출입 전 체크] '+p.site+' '+p.project+' · '+p.name + (miss.length ? ' · 미비 '+miss.length+'건' : ' · 전 항목 확인');
+  var push = (p.q7==='공유 완료' ? '🔴 ' : '✅ ') + '[현장 투입 전 약속] '+p.site+' '+p.project+' · '+p.name+' · 7대 고위험: '+(p.q7||'-');
   daouPost('noti', {
     productName: '고객사 현장 안전 길잡이', productVersion: '1.6', clientCompanyName: '주식회사 이티에스',
     sender: sender, receivers: receivers,
@@ -213,8 +211,8 @@ function testCheckNoti(){
   var st=getSettings(); var items=sampleItems();
   Logger.log(sendCheckNoti(samplePayload(), 'CK'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd')+'-00', Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm'), items, items.filter(function(i){return !i.ok;}), st));
 }
-function samplePayload(){ return {site:'EP2',project:'(테스트) OC9 설비 셋업',name:'홍길동',phone:'010-0000-0000',company:'주식회사 이티에스',headcount:'4',works:['화기 (용접·그라인더)']}; }
-function sampleItems(){ return [{tag:'허가서',text:'안전작업허가서 발행·전원 서명, 현장 비치',ok:true},{tag:'보호구',text:'전원 안전모(턱끈)·안전화·보안경 착용',ok:true},{tag:'🔥',text:'소화기 3.3kg 2개 5m 이내',ok:false,reason:'1개뿐 — 09시 추가 반입 예정'}]; }
+function samplePayload(){ return {site:'EP2',project:'(테스트) OC9 설비 셋업',name:'홍길동',phone:'010-0000-0000',company:'주식회사 이티에스',headcount:'4',q7:'고위험 작업 아님',oath:true}; }
+function sampleItems(){ return [{tag:'1. 보호구',text:'모든 작업 인원이 작업에 맞는 안전보호구를 착용하도록 하겠습니다.',ok:true},{tag:'7. 7대 고위험',text:'7대 고위험 작업 공유 → 고위험 작업 아님',ok:true},{tag:'8. 서명',text:'TBM·허가서 서명은 본인이 직접 하도록 하며, 대리서명은 절대 하지 않겠습니다.',ok:true}]; }
 /* 테스트 3: 메일 대체 발송 (설정 탭 체크_수신자) */
 function testCheckMail(){
   var st=getSettings(); var to=String(st['체크_수신자']||'').split(/[,;\s]+/).filter(Boolean); if(st['관리자_알림_이메일']) to.push(st['관리자_알림_이메일']);

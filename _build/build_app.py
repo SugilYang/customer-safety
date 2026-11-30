@@ -116,6 +116,14 @@ ul.sub li:before{content:none}
 .cklist .ckreason{grid-column:1/-1;margin:0 0 10px;padding:9px 12px;border:1.5px solid #c9342c;border-radius:8px;font-size:13.5px;background:#fff8f8}
 .ckwarn{font-size:13px;color:#c9342c;background:#fde8e8;border-radius:8px;padding:8px 12px;margin:10px 0 0}
 .ckbtns{display:flex;gap:10px;margin-top:16px}.ckbtns .btn.ghost{flex:0 0 30%}
+.cklist li.q7{display:block}.cklist li.q7 .ckmain{padding-right:0}
+.cklist .hrisk{display:flex;flex-wrap:wrap;gap:4px 6px;margin:8px 0 4px}.cklist .hrisk em{font-style:normal;font-size:12px;background:#FFF4E5;color:#8a4b00;border-radius:6px;padding:2px 7px}.cklist .hrisk em.nt{background:none;color:var(--mute);padding:2px 0}
+.cklist .q7b{display:flex;gap:8px;margin:8px 0 2px}.cklist .q7b button{flex:1;padding:10px 6px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:13.5px;color:var(--ink)}.cklist .q7b button.on{border-color:var(--g);background:var(--g);color:#fff}
+.cklist li.y .tx{color:var(--ink)}
+.oath{display:flex;gap:10px;align-items:flex-start;width:100%;word-break:keep-all;margin-top:14px;padding:14px;border:2px solid var(--g);border-radius:12px;background:var(--g3);text-align:left;font-weight:700;font-size:14.5px;line-height:1.45;color:var(--ink)}
+.oath .box{flex:none;width:26px;height:26px;border:2px solid var(--g);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#fff;font-weight:900}.oath.on .box{background:var(--g)}
+.pmslide .no{font-size:12px;color:var(--mute);font-weight:700}.pmslide h2{margin:4px 0 6px;font-size:20px}
+.btn:disabled{opacity:.45}
 .ckdone{text-align:center}.ckdone .big{font-size:48px;margin:6px 0}.ckkv{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 12px;text-align:left}.ckkv td{padding:6px 8px;border-bottom:1px solid var(--line)}.ckkv td:first-child{color:var(--mute);white-space:nowrap;width:34%}
 '''
 
@@ -250,7 +258,7 @@ function homeView(){
     <div class="topics">${TOPICS().map(g=>`<button onclick="go('guide','${g.id}')"><span>${g['아이콘']}</span>${esc(g['짧은이름']||g['제목'])}</button>`).join('')}</div>
   </div>
   <button class="hero2" onclick="go('train')"><span class="i">▶</span><span><b>처음 출입이면 교육부터</b><small>${D.slides.length}장 · 약 ${Math.ceil(D.slides.length*Number(setting('장당_초',30))/60)}분 · 이수 후 ${esc(setting('유효기간_개월',6))}개월 유효</small></span><span class="go">시작</span></button>
-  <button class="hero3" onclick="go('check')"><span class="i">☑️</span><span><b>출입 전 체크</b><small>현장관리책임자 · 작업 시작 전 2분 · 완료 시 사내 관리자에게 자동 전달</small></span><span class="go">작성</span></button>
+  <button class="hero3" onclick="go('check')"><span class="i">☑️</span><span><b>현장 투입 전 10가지 약속</b><small>현장관리책임자 · 휴대폰 보관 전 1분 · 완료 시 사내 관리자에게 자동 전달</small></span><span class="go">작성</span></button>
   <div class="acc" id="accOS"><button onclick="this.parentNode.classList.toggle('open')"><span><span style="white-space:nowrap">⛔ 1회 적발 시 바로 퇴출</span> — <span style="white-space:nowrap">7가지</span></span><span class="ar">›</span></button>
     <div class="bd"><ol class="list" style="font-size:14px">${os.map(r=>`<li>${esc(r['위반내역'])}</li>`).join('')}</ol>
     <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">근로자 영구 퇴출 · 회사 거래제한 (26.10.1 시행, LG에너지솔루션 One Strike Out)</p></div></div>

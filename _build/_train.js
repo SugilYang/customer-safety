@@ -16,7 +16,14 @@ function trainView(){
     <div class="sec">교육 내용</div>
     <div class="card" style="padding:8px 16px">${D.slides.map((s,i)=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px"><b style="color:var(--g);width:22px;flex:none">${i+1}</b>${esc(s['제목'])}</div>`).join('')}</div>`;
   }
-  const s=D.slides[T.i]; const items=String(s['본문']).split('|').map(x=>x.trim()).filter(Boolean);
+  const s=D.slides[T.i];
+  if(s['특수']==='promise'){ const st=pmState(), left=pmLeft(st);
+    return `<div class="prog"><i style="width:${(T.i)/n*100}%"></i></div>
+    <div class="card pmslide"><div class="no">${T.i+1} / ${n}</div><h2>${esc(s['제목'])}</h2>
+      <p class="ckhelp">고객사 현장에 들어가기 전, 아래 10가지를 하나씩 읽고 체크하세요. 7번은 해당하는 쪽을 고르고, 마지막 서약까지 체크해야 교육이 완료됩니다.</p>
+      ${promiseList(st)}
+      <button class="btn" style="margin-top:14px" ${left?'disabled':''} onclick="nextSlide()">${left?`${left}개 남음`:'교육 완료 → 정보 입력'}</button></div>`; }
+  const items=String(s['본문']).split('|').map(x=>x.trim()).filter(Boolean);
   const nw=t=>hlHtml(esc(t).replace(/((?:EP\d\s)?\d{2,3}-\d{3,4}-\d{4})/g,'<span style="white-space:nowrap">$1</span>'));
   const li=items.map(x=>{ let cls=''; if(/^→/.test(x)) cls='arrow'; else if(/^DO:/.test(x)) cls='do'; else if(/^DON'?T:/.test(x)) cls='dont'; return `<li class="${cls}">${nw(x)}</li>`; }).join('');
   const img = s['이미지'] ? `<img src="${IMG}${esc(s['이미지'])}" alt="">` : fallbackArt(T.i);
@@ -45,13 +52,11 @@ function fallbackArt(i){
   if(/허가서/.test(t)) return `<div class="art"><div class="flow"><span>허가서<br>수령</span><i>→</i><span>내용<br>확인</span><i>→</i><span>교육</span><i>→</i><span>서명</span><i>→</i><span>현장<br>비치</span></div>
     <div class="stop"><b>즉시 작업중지</b><div>❌ 카페·편의점·흡연실·사무실에서 허가서 작성</div><div>❌ 현장에 맞지 않는 체크리스트에 "V" 표시</div></div><div class="cap">26년 3월 Safety Police — 안전작업허가서 실태</div></div>`;
   if(/규칙/.test(t)) return `<div class="art"><div class="g4"><div><span class="e">🕘</span><b>09:00</b><small>작업 시작<br>연장 17~22시</small></div><div><span class="e">🚗</span><b>20km/h</b><small>횡단보도 일시정지<br>운전 중 휴대폰 ✕</small></div><div><span class="e">🚭</span><b>지정장소</b><small>실내·전자담배<br>전부 금지</small></div><div><span class="e">🍺</span><b>0.03↑</b><small>음주·마약<br>영구퇴출</small></div></div></div>`;
-  if(/한파/.test(t)) return `<div class="art"><div class="g4"><div><span class="e">🧥</span><b>3겹 옷</b><small>방한모·장갑<br>방수 신발</small></div><div><span class="e">⏱️</span><b>50분·10분</b><small>한파주의보<br>작업·휴식</small></div><div><span class="e">🏠</span><b>쉼터·물</b><small>작업장소 가까이<br>따뜻하게</small></div><div><span class="e">🌅</span><b>새벽 최소화</b><small>03~09시<br>옥외작업</small></div></div><div class="cap">26년 11월 협의체 — 한파작업 OPS</div></div>`;
-  if(/밀폐/.test(t)) return `<div class="art"><div class="g4"><div><span class="e">👥</span><b>2인 1조</b><small>50분 작업<br>10분 이상 휴식</small></div><div><span class="e">📟</span><b>가스 측정</b><small>산소 18~23.5%<br>CO 30ppm 미만</small></div><div><span class="e">📻</span><b>무전기</b><small>30분 간격 연락<br>감시인 상주</small></div><div><span class="e">🏃</span><b>즉시 대피</b><small>측정기 경보<br>이상 증상 시</small></div></div><div class="cap">26년 10월 협의체 — 밀폐작업 OPS</div></div>`;
   return `<div class="noimg"><div class="big">🦺</div></div>`;
 }
-function startTrain(){ T={started:true,i:0,finished:false,log:[]}; render(); }
+function startTrain(){ T={started:true,i:0,finished:false,log:[],pm:{done:{},q7:'',oath:false}}; render(); }
 function startTimer(){
-  clearInterval(T.tm); const perSlide=Number(D.slides[T.i]['초'])||Number(setting('장당_초',30));
+  clearInterval(T.tm); if(D.slides[T.i]&&D.slides[T.i]['특수']==='promise') return; const perSlide=Number(D.slides[T.i]['초'])||Number(setting('장당_초',30));
   if(T.slideStart===undefined || T.timerFor!==T.i){ T.slideStart=Date.now(); T.timerFor=T.i; }
   const fg=$('#ringFg'), tx=$('#ringTxt'), btn=$('#nextBtn'); if(!fg) return;
   const c=2*Math.PI*22;
