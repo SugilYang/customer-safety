@@ -206,21 +206,15 @@ function sendCheckMail(p, no, at, items, miss, to, st){
   if(!to.length) return;
   MailApp.sendEmail({ to: to.join(','), name: st['발신자_이름']||'ETS 안전관리', subject: checkSubject(p, at, miss), htmlBody: checkHtml(p, no, at, items, miss, st) });
 }
-/* 테스트 1: 사번 조회 확인 — 실행 후 로그(Ctrl+Enter)에서 네 명 사번이 나오는지 */
-function testDaouLookup(){ Logger.log(JSON.stringify(daouEmpNoByName(CHECK_RECEIVERS.concat([CHECK_SENDER])))); }
-/* 테스트 2: 다우 알림 샘플 발송 (네 명에게 실제로 감) */
-function testCheckNoti(){
+/* 테스트 1: 사번 조회 확인 — 실행 후 실행 로그에 8명 사번이 나오는지 */
+function 테스트1_사번조회(){ Logger.log(JSON.stringify(daouEmpNoByName(CHECK_RECEIVERS.concat([CHECK_SENDER])))); }
+/* 테스트 2: 다우 알림 샘플 발송 (8명에게 실제로 감) */
+function 테스트2_다우알림(){
   var st=getSettings(); var items=sampleItems();
   Logger.log(sendCheckNoti(samplePayload(), 'CK'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd')+'-00', Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm'), items, items.filter(function(i){return !i.ok;}), st));
 }
 function samplePayload(){ return {site:'EP2',project:'(테스트) OC9 설비 셋업',name:'홍길동',phone:'010-0000-0000',company:'주식회사 이티에스',headcount:'4',q7:'고위험 작업 아님',oath:true}; }
 function sampleItems(){ return [{tag:'1. 보호구',text:'모든 작업 인원이 작업에 맞는 안전보호구를 착용하도록 하겠습니다.',ok:true},{tag:'7. 7대 고위험',text:'7대 고위험 작업 공유 → 고위험 작업 아님',ok:true},{tag:'8. 서명',text:'TBM·허가서 서명은 본인이 직접 하도록 하며, 대리서명은 절대 하지 않겠습니다.',ok:true}]; }
-/* 테스트 3: 메일 대체 발송 (설정 탭 체크_수신자) */
-function testCheckMail(){
-  var st=getSettings(); var to=String(st['체크_수신자']||'').split(/[,;\s]+/).filter(Boolean); if(st['관리자_알림_이메일']) to.push(st['관리자_알림_이메일']);
-  var items=sampleItems();
-  sendCheckMail(samplePayload(), 'CK'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd')+'-00', Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm'), items, items.filter(function(i){return !i.ok;}), to, st);
-}
 
 /** 매일 실행: 만료 30/7/1일 전 알림 (설정 탭 알림_일수) */
 function sendExpiryReminders(){
