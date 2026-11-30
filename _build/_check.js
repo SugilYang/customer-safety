@@ -33,7 +33,7 @@ function checkView(){
   if(k.step===1) return `<div class="card ckcard f"><h3><span class="ic">✅</span>현장 투입 전 약속 <small>1/2 · 기본 정보</small></h3>
     <p class="ckhelp">현장관리책임자가 <b>휴대폰을 보관하기 전, 현장에 들어가기 전에</b> 작성합니다. 완료하면 사내 관리자에게 다우오피스 알림으로 전달됩니다.</p>
     <label>현장 *</label><div class="seg"><button class="${k.site==='EP1'?'on':''}" onclick="T.ck.site='EP1';render()">EP1 (오창1)</button><button class="${k.site==='EP2'?'on':''}" onclick="T.ck.site='EP2';render()">EP2 (오창2)</button></div>
-    <label>프로젝트·작업명 *</label><input id="ckProj" value="${esc(k.project)}" placeholder="예: OC9 Slitter 설치 / 2층 배관 보수">
+    <label>설비명 *</label><input id="ckProj" value="${esc(k.project)}" placeholder="예: OC9 Slitter">
     <label>현장관리책임자 *</label><input id="ckName" value="${esc(k.name)}" placeholder="이름">
     <label>연락처 *</label><input id="ckPhone" type="tel" value="${esc(k.phone)}" placeholder="010-0000-0000">
     <label>소속</label><input id="ckComp" value="${esc(k.company)}">
@@ -45,12 +45,12 @@ function checkView(){
     ${promiseList(k.pm)}
     <div class="ckbtns"><button class="btn ghost" onclick="T.ck.step=1;render()">이전</button><button class="btn" id="ckSend" onclick="ckSubmit()" ${(k.sending||left)?'disabled':''}>${k.sending?'전송 중…':left?`${left}개 남음`:'제출 · 관리자에게 전달'}</button></div></div>`; }
   const r=k.result||{}; return `<div class="card ckcard ckdone"><div class="big">✅</div><h3 style="justify-content:center">현장 투입 전 약속 완료</h3>
-    <table class="ckkv"><tr><td>접수번호</td><td><b>${esc(r.no||'-')}</b></td></tr><tr><td>일시</td><td>${esc(r.at||'')}</td></tr><tr><td>현장</td><td>${esc(k.site)}</td></tr><tr><td>프로젝트</td><td>${esc(k.project)}</td></tr><tr><td>책임자</td><td>${esc(k.name)} (${esc(k.company)})</td></tr><tr><td>7대 고위험</td><td>${esc(k.pm.q7)}</td></tr></table>
+    <table class="ckkv"><tr><td>접수번호</td><td><b>${esc(r.no||'-')}</b></td></tr><tr><td>일시</td><td>${esc(r.at||'')}</td></tr><tr><td>현장</td><td>${esc(k.site)}</td></tr><tr><td>설비명</td><td>${esc(k.project)}</td></tr><tr><td>책임자</td><td>${esc(k.name)} (${esc(k.company)})</td></tr><tr><td>7대 고위험</td><td>${esc(k.pm.q7)}</td></tr></table>
     <p class="ckhelp" style="text-align:center">사내 관리자에게 다우오피스 알림으로 전달되었습니다.</p>
     <button class="btn" onclick="T.ck=null;go('home')">홈으로</button></div>`;
 }
 function ckNext1(){ const k=T.ck; k.project=$('#ckProj').value.trim(); k.name=$('#ckName').value.trim(); k.phone=$('#ckPhone').value.trim(); k.company=$('#ckComp').value.trim(); k.headcount=$('#ckHead').value.trim();
-  if(!k.site) return toast('현장(EP1/EP2)을 선택해 주세요'); if(!k.project||!k.name||!k.phone) return toast('프로젝트·이름·연락처를 입력해 주세요');
+  if(!k.site) return toast('현장(EP1/EP2)을 선택해 주세요'); if(!k.project||!k.name||!k.phone) return toast('설비명·이름·연락처를 입력해 주세요');
   if(!normPhone(k.phone)) return toast('연락처 형식을 확인해 주세요'); k.phone=normPhone(k.phone);
   try{ localStorage.setItem(CKEY, JSON.stringify({site:k.site,name:k.name,phone:k.phone,company:k.company})); }catch(e){}
   k.step=2; render(); window.scrollTo(0,0); }

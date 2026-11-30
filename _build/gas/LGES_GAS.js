@@ -98,7 +98,7 @@ var DAOU_API = 'https://api.daouoffice.com/public/v1/';
 var DAOU_CLIENT_ID     = '__DAOU_CLIENT_ID__';       // 다우오피스 OpenAPI 클라이언트 아이디
 var DAOU_CLIENT_SECRET = '__DAOU_CLIENT_SECRET__';   // 다우오피스 OpenAPI 클라이언트 비밀번호
 var APP_URL_DEFAULT = 'https://sugilyang.github.io/customer-safety/';
-var CHECK_HEADER = ['접수번호','일시','현장','프로젝트','현장관리책임자','연락처','소속','투입인원','7대고위험','항목수','확인','미비','서약','알림발송'];
+var CHECK_HEADER = ['접수번호','일시','현장','설비명','현장관리책임자','연락처','소속','투입인원','7대고위험','항목수','확인','미비','서약','알림발송'];
 function checkSheet(){
   var s = ss().getSheetByName(TABS.check);
   if(!s){ s = ss().insertSheet(TABS.check); s.appendRow(CHECK_HEADER); s.setFrozenRows(1); }
@@ -138,17 +138,17 @@ function checkHtml(p, no, at, items, miss, st){
          + '<td style="'+td+'">'+esc(i.text)+'</td></tr>';
   }).join('');
   var hr = p.q7==='공유 완료';
-  return '<div style="font-family:sans-serif;font-size:14px;line-height:1.6;color:#222">'
+  return '<div style="font-family:sans-serif;font-size:14px;line-height:1.6;color:#222;max-width:640px">'
     + '<p style="margin:0 0 10px;font-size:16px"><b>현장 투입 전 10가지 약속</b> <span style="color:#888;font-size:13px">접수번호 '+no+'</span></p>'
     + '<p style="margin:0 0 12px;padding:10px 14px;background:#e6f4f1;border-radius:8px;color:#0A5A4E;font-weight:bold">10가지 약속 체크 및 서약 완료</p>'
-    + '<table style="border-collapse:collapse;margin:0 0 14px">'
+    + '<table style="border-collapse:collapse;width:100%;margin:0 0 14px">'
     + '<tr><td style="'+th+'">일시</td><td style="'+td+'">'+esc(at)+'</td></tr>'
     + '<tr><td style="'+th+'">현장</td><td style="'+td+'">LG에너지솔루션 오창 '+esc(p.site)+'</td></tr>'
-    + '<tr><td style="'+th+'">프로젝트·작업</td><td style="'+td+'"><b>'+esc(p.project)+'</b></td></tr>'
-    + '<tr><td style="'+th+'">현장관리책임자</td><td style="'+td+'"><b>'+esc(p.name)+'</b> ('+esc(p.company||'')+') · '+esc(p.phone)+'</td></tr>'
+    + '<tr><td style="'+th+'">설비명</td><td style="'+td+'"><b>'+esc(p.project)+'</b></td></tr>'
+    + '<tr><td style="'+th+'">현장관리책임자</td><td style="'+td+'"><b>'+esc(p.name)+'</b> ('+esc(p.company||'')+')</td></tr>'
     + '<tr><td style="'+th+'">투입 인원</td><td style="'+td+'">'+esc(p.headcount||'-')+'명</td></tr>'
     + '<tr><td style="'+th+'">7대 고위험</td><td style="'+td+(hr?';color:#c9342c;font-weight:bold':'')+'">'+esc(p.q7||'-')+(hr?' (고위험 작업 — 사전신고방 공유)':'')+'</td></tr></table>'
-    + '<table style="border-collapse:collapse;width:100%;max-width:720px">'+rows+'</table>'
+    + '<table style="border-collapse:collapse;width:100%">'+rows+'</table>'
     + '<p style="margin:12px 0 0;padding:10px 14px;border:2px solid #00806F;border-radius:8px;font-weight:bold">✓ 상기 10가지를 정확히 이행하고, 작업 중에도 안전절차에 따라 준수하겠습니다.</p>'
     + '<p style="color:#888;font-size:12px;margin:14px 0 0">본 알림은 「고객사 현장 안전 길잡이」 앱에서 현장관리책임자가 현장 투입 전 10가지 약속을 체크·서약하면 자동 발송됩니다. 기록은 구글 시트 "출입전체크" 탭에 저장됩니다.</p></div>';
 }
@@ -213,8 +213,8 @@ function 테스트2_다우알림(){
   var st=getSettings(); var items=sampleItems();
   Logger.log(sendCheckNoti(samplePayload(), 'CK'+Utilities.formatDate(new Date(),'Asia/Seoul','yyyyMMdd')+'-00', Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd HH:mm'), items, items.filter(function(i){return !i.ok;}), st));
 }
-function samplePayload(){ return {site:'EP2',project:'(테스트) OC9 설비 셋업',name:'홍길동',phone:'010-0000-0000',company:'주식회사 이티에스',headcount:'4',q7:'고위험 작업 아님',oath:true}; }
-function sampleItems(){ return [{tag:'1. 보호구',text:'모든 작업 인원이 작업에 맞는 안전보호구를 착용하도록 하겠습니다.',ok:true},{tag:'7. 7대 고위험',text:'7대 고위험 작업 공유 → 고위험 작업 아님',ok:true},{tag:'8. 서명',text:'TBM·허가서 서명은 본인이 직접 하도록 하며, 대리서명은 절대 하지 않겠습니다.',ok:true}]; }
+function samplePayload(){ return {site:'EP2',project:'(테스트) OC9 Slitter',name:'홍길동',phone:'010-0000-0000',company:'주식회사 이티에스',headcount:'4',q7:'고위험 작업 아님',oath:true}; }
+function sampleItems(){ return [{tag:'1. 보호구',text:'모든 작업 인원이 작업에 맞는 안전보호구를 착용하도록 하겠습니다.',ok:true},{tag:'2. 보호구',text:'보호구를 올바르게 착용하도록 하겠습니다. (안전모는 턱끈까지 조임, 안전대는 고리 체결)',ok:true},{tag:'3. 허가서',text:'승인된 작업허가서의 작업절차와 위험성평가를 투입 전에 정독하겠습니다.',ok:true},{tag:'4. 위험성평가',text:'현장 작업 전 위험성평가를 실제 작업에 맞게 작성하겠습니다.',ok:true},{tag:'5. TBM',text:'현장 TBM에서 금일 작업에 대해 빠짐없이 교육하겠습니다.',ok:true},{tag:'6. 인원',text:'승인된 작업허가서의 등록 인원과 실제 작업 인원이 일치하는지 확인하겠습니다.',ok:true},{tag:'7. 7대 고위험',text:'금일 작업이 7대 고위험 작업인 경우, 엔솔 오픈채팅방(사전신고방)에 엔솔 관련 인원에게 공유하였나요? → 고위험 작업 아님',ok:true},{tag:'8. 서명',text:'TBM·허가서 서명은 본인이 직접 하도록 하며, 대리서명은 절대 하지 않겠습니다.',ok:true},{tag:'9. 생소한 작업',text:'처음 하거나 생소한 작업은 엔솔 Safety Police에 먼저 보고하고 조치를 받은 뒤 작업하겠습니다.',ok:true},{tag:'10. 보고',text:'고객사로부터 부적합·벌점·작업중지를 통보받으면 당일 ETS 환경안전 담당에게 보고하겠습니다.',ok:true}]; }
 
 /** 매일 실행: 만료 30/7/1일 전 알림 (설정 탭 알림_일수) */
 function sendExpiryReminders(){
