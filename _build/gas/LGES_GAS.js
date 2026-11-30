@@ -2,7 +2,7 @@
  * 고객사 현장 안전 길잡이 — 출입 전 안전교육 앱 Google Apps Script (v3: 현장 투입 전 10가지 약속 기록·다우오피스 알림)
  * 시트 탭(사용): 설정, 교육이수, 출입전체크(자동 생성)  — 나머지 내용 탭은 앱 파일(data.js)로 이관되어 사용하지 않음(삭제해도 무방)
  * 출입 전 체크 결과는 다우오피스 알림 API(push+메일)로 CHECK_RECEIVERS(이름)에게 발송 — 공수입력 앱과 동일 방식
- * 스크립트 속성(프로젝트 설정 > 스크립트 속성)에 DAOU_CLIENT_ID, DAOU_CLIENT_SECRET 등록 필요 (ets-labor GAS와 같은 값)
+ * 다우 키는 코드 상단 DAOU_CLIENT_ID / DAOU_CLIENT_SECRET에 들어 있음 (스크립트 속성에 값이 있으면 그쪽 우선)
  * 다우 알림이 실패하면 설정 탭 '체크_수신자'(이메일, 쉼표 구분)로 메일 대체 발송
  *
  * 배포: 배포 > 새 배포 > 웹 앱 (실행: 나, 액세스: 모든 사용자)
@@ -95,6 +95,8 @@ function sendCompletionMail(p, exp, st){
 var CHECK_RECEIVERS = ['정봉식','이근창','온형돈','박상철','이상철','양수길','김민섭','배성국'];   // 다우오피스 이름 기준 (사번은 API로 자동 조회)
 var CHECK_SENDER    = '양수길';
 var DAOU_API = 'https://api.daouoffice.com/public/v1/';
+var DAOU_CLIENT_ID     = '__DAOU_CLIENT_ID__';       // 다우오피스 OpenAPI 클라이언트 아이디
+var DAOU_CLIENT_SECRET = '__DAOU_CLIENT_SECRET__';   // 다우오피스 OpenAPI 클라이언트 비밀번호
 var APP_URL_DEFAULT = 'https://sugilyang.github.io/customer-safety/';
 var CHECK_HEADER = ['접수번호','일시','현장','프로젝트','현장관리책임자','연락처','소속','투입인원','7대고위험','항목수','확인','미비','서약','알림발송'];
 function checkSheet(){
@@ -154,7 +156,7 @@ function checkHtml(p, no, at, items, miss, st){
 /* --- 다우오피스 알림 API (공수입력 앱과 동일) --- */
 function daouKeys(){
   var pr = PropertiesService.getScriptProperties();
-  return { clientId: pr.getProperty('DAOU_CLIENT_ID')||'', clientSecret: pr.getProperty('DAOU_CLIENT_SECRET')||'' };
+  return { clientId: pr.getProperty('DAOU_CLIENT_ID')||DAOU_CLIENT_ID, clientSecret: pr.getProperty('DAOU_CLIENT_SECRET')||DAOU_CLIENT_SECRET };
 }
 function daouPost(path, body){
   var k = daouKeys(); if(!k.clientId || !k.clientSecret) throw new Error('DAOU_CLIENT_ID / DAOU_CLIENT_SECRET 스크립트 속성 없음');

@@ -20,7 +20,7 @@ function trainView(){
   if(s['특수']==='promise'){ const st=pmState(), left=pmLeft(st);
     return `<div class="prog"><i style="width:${(T.i)/n*100}%"></i></div>
     <div class="card pmslide"><div class="no">${T.i+1} / ${n}</div><h2>${esc(s['제목'])}</h2>
-      <p class="ckhelp">고객사 현장에 들어가기 전, 아래 10가지를 하나씩 읽고 체크하세요. 7번은 해당하는 쪽을 고르고, 마지막 서약까지 체크해야 교육이 완료됩니다.</p>
+      <p class="ckhelp">고객사 현장에 들어가기 전, 아래 10가지를 하나씩 읽고 체크하세요. 마지막 서약까지 체크해야 교육이 완료됩니다.</p>
       ${promiseList(st)}
       <button class="btn" style="margin-top:14px" ${left?'disabled':''} onclick="nextSlide()">${left?`${left}개 남음`:'교육 완료 → 정보 입력'}</button></div>`; }
   const items=String(s['본문']).split('|').map(x=>x.trim()).filter(Boolean);

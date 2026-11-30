@@ -1,19 +1,21 @@
 
 /* ===== 현장 투입 전 10가지 약속 (교육 마지막 장 + 현장관리책임자 체크 공용) ===== */
 function promiseList(st){
-  const P=D.promise;
+  const P=D.promise, isTrain=(view==='train');
   return `<ul class="cklist">${P.items.map((it,i)=>{ const no=i+1;
-    if(no===P.q7) return `<li class="${st.q7?'y':''} q7">
+    if(no===P.q7 && !isTrain) return `<li class="${st.q7?'y':''} q7">
       <div class="ckmain"><span class="box">${st.q7?'✓':''}</span><span class="tx"><small>${no}. ${esc(it[0])}</small>${hlHtml(esc(it[1]))}
         <span class="hrisk">${P.highrisk.map((h,k)=>`<em>${'①②③④⑤⑥⑦'[k]} ${esc(h)}</em>`).join('')}<em class="nt">※ ${esc(P.highrisk_note)}</em></span>
         <span class="q7b">${P.q7_opts.map(o=>`<button class="${st.q7===o?'on':''}" onclick="pmQ7('${o}')">${esc(o)}</button>`).join('')}</span></span></div></li>`;
-    return `<li class="${st.done[no]?'y':''}"><button class="ckmain" onclick="pmToggle(${no})"><span class="box">${st.done[no]?'✓':''}</span><span class="tx"><small>${no}. ${esc(it[0])}</small>${hlHtml(esc(it[1]))}</span></button></li>`;
+    const hrl = no===P.q7 ? `<span class="hrisk">${P.highrisk.map((h,k)=>`<em>${'①②③④⑤⑥⑦'[k]} ${esc(h)}</em>`).join('')}<em class="nt">※ ${esc(P.highrisk_note)}</em></span>` : '';
+    const txt = (no===P.q7 && isTrain) ? '금일 작업이 7대 고위험 작업인 경우, 전일 엔솔 오픈채팅방(사전신고방)에 엔솔 관련 인원에게 공유하겠습니다.' : it[1];
+    return `<li class="${st.done[no]?'y':''}"><button class="ckmain" onclick="pmToggle(${no})"><span class="box">${st.done[no]?'✓':''}</span><span class="tx"><small>${no}. ${esc(it[0])}</small>${hlHtml(esc(txt))}${hrl}</span></button></li>`;
   }).join('')}</ul>
   <button class="oath ${st.oath?'on':''}" onclick="pmOath()"><span class="box">${st.oath?'✓':''}</span><span>${esc(P.oath)}</span></button>`;
 }
 function pmState(){ return view==='train' ? (T.pm=T.pm||{done:{},q7:'',oath:false}) : T.ck.pm; }
-function pmComplete(st){ const P=D.promise; for(let i=1;i<=P.items.length;i++){ if(i===P.q7){ if(!st.q7) return false; } else if(!st.done[i]) return false; } return st.oath; }
-function pmLeft(st){ const P=D.promise; let n=0; for(let i=1;i<=P.items.length;i++){ if(i===P.q7?!st.q7:!st.done[i]) n++; } return n+(st.oath?0:1); }
+function pmComplete(st){ const P=D.promise, tr=(view==='train'); for(let i=1;i<=P.items.length;i++){ if(i===P.q7 && !tr){ if(!st.q7) return false; } else if(!st.done[i]) return false; } return st.oath; }
+function pmLeft(st){ const P=D.promise, tr=(view==='train'); let n=0; for(let i=1;i<=P.items.length;i++){ if((i===P.q7 && !tr)?!st.q7:!st.done[i]) n++; } return n+(st.oath?0:1); }
 function pmToggle(no){ const st=pmState(); st.done[no]=!st.done[no]; pmRefresh(); }
 function pmQ7(o){ const st=pmState(); st.q7=(st.q7===o)?'':o; pmRefresh(); }
 function pmOath(){ const st=pmState(); st.oath=!st.oath; pmRefresh(); }
