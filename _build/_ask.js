@@ -27,7 +27,7 @@ function askView(){
     <div class="askhead"><b>💬 AI에게 물어봐요</b><small>LG에너지솔루션 오창 협의체 규정(${esc(D.version['자료기준'])})을 근거로 답합니다</small></div>
     ${A.msgs.length?'':`<div class="askintro"><p>작업하다 궁금한 걸 편하게 물어보세요.<br>규정을 찾아 이유와 함께 설명해 드립니다.</p><div class="aex">${ASK_EX.map(q=>`<button onclick="askSend(${JSON.stringify(q).replace(/"/g,'&quot;')})">${esc(q)}</button>`).join('')}</div></div>`}
     <div class="amsgs" id="amsgs">${msgs}${A.busy?`<div class="am a"><div class="av">AI</div><div class="ab typing"><i></i><i></i><i></i><span>규정 확인 중…</span></div></div>`:''}</div>
-    <p class="anote">AI 답변은 참고용입니다. 애매하면 Safety Police(EP1 이상억 팀장 <a href="tel:010-5487-3122">010-5487-3122</a> / EP2 변귀림 팀장 <a href="tel:010-9800-6229">010-9800-6229</a>)에 꼭 확인하세요.</p>
+    <div class="anote"><span class="nw">AI 답변은 참고용입니다.</span> <span class="nw">애매하면 Safety Police에 꼭 확인하세요.</span><div class="acts"><a href="tel:010-5487-3122"><b>EP1</b> 이상억 팀장 010-5487-3122</a><a href="tel:010-9800-6229"><b>EP2</b> 변귀림 팀장 010-9800-6229</a></div></div>
     <div class="abar"><textarea id="aq" rows="1" placeholder="예: 사다리 몇 m부터 2인 1조야?" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();askSend()}" ${A.busy?'disabled':''}></textarea><button onclick="askSend()" ${A.busy?'disabled':''} aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-8.5 18-2-7.5z"/></svg></button></div>
     ${A.msgs.length?`<button class="areset" onclick="T.ask={msgs:[],busy:false};render()">새로 물어보기</button>`:''}
   </div>`;
