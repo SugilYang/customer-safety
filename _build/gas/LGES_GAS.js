@@ -313,6 +313,11 @@ function askAI(p){
   }
 }
 
+/* 테스트: 협의체 기록까지 읽는지 확인 */
+function 테스트4_협의체질문(){
+  var r = askAI({ q: '이티에스 10월까지 페널티 누적 몇 점이고, 12월에 우리가 참석해야 하는 교육이나 행사 있어?', history: [], cid: 'test' });
+  Logger.log(JSON.stringify(r, null, 2));
+}
 /* 테스트: 편집기에서 실행 → 실행 로그에 AI 답변이 나오면 정상 */
 function 테스트3_AI질문(){
   var r = askAI({ q: '3m 이상 올라가면 안전대를 착용해야 돼?', history: [], cid: 'test' });
