@@ -2,6 +2,7 @@
  * 고객사 현장 안전 길잡이 — 출입 전 안전교육 앱 Google Apps Script (v3: 현장 투입 전 10가지 약속 기록·다우오피스 알림)
  * 시트 탭(사용): 설정, 교육이수, 출입전체크(자동 생성)  — 나머지 내용 탭은 앱 파일(data.js)로 이관되어 사용하지 않음(삭제해도 무방)
  * 출입 전 체크 결과는 다우오피스 알림 API(push+메일)로 CHECK_RECEIVERS(이름)에게 발송 — 공수입력 앱과 동일 방식
+ * AI에게 물어봐요: Gemini(customer-safety 전용 키), 규정집은 앱 저장소 knowledge.txt를 1시간 캐시해서 사용
  * 다우 키는 코드 상단 DAOU_CLIENT_ID / DAOU_CLIENT_SECRET에 들어 있음 (스크립트 속성에 값이 있으면 그쪽 우선)
  * 다우 알림이 실패하면 설정 탭 '체크_수신자'(이메일, 쉼표 구분)로 메일 대체 발송
  *
@@ -61,6 +62,7 @@ function doPost(e){
   try{
     var p = JSON.parse(e.postData.contents || '{}');
     if(p.type==='check') return saveCheck(p);
+    if(p.type==='ask') return json(askAI(p));
     if(!p.name || !p.company || !p.phone || !p.email) return json({ok:false, error:'필수 항목 누락'});
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) return json({ok:false, error:'이메일 형식 오류'});
     var st = getSettings(); var months = Number(st['유효기간_개월']||6);
@@ -214,6 +216,107 @@ function 테스트2_다우알림(){
 }
 function samplePayload(){ return {site:'EP2',project:'(테스트) OC9 Slitter',name:'홍길동',phone:'010-0000-0000',company:'주식회사 이티에스',headcount:'4',q7:'고위험 작업 아님',oath:true}; }
 function sampleItems(){ return [{tag:'1. 보호구',text:'모든 작업 인원이 작업에 맞는 안전보호구를 착용하도록 하겠습니다.',ok:true},{tag:'2. 보호구',text:'보호구를 올바르게 착용하도록 하겠습니다. (안전모는 턱끈까지 조임, 안전대는 고리 체결)',ok:true},{tag:'3. 허가서',text:'승인된 작업허가서의 작업절차와 위험성평가를 투입 전에 정독하겠습니다.',ok:true},{tag:'4. 위험성평가',text:'현장 작업 전 위험성평가를 실제 작업에 맞게 작성하겠습니다.',ok:true},{tag:'5. TBM',text:'현장 TBM에서 금일 작업에 대해 빠짐없이 교육하겠습니다.',ok:true},{tag:'6. 인원',text:'승인된 작업허가서의 등록 인원과 실제 작업 인원이 일치하는지 확인하겠습니다.',ok:true},{tag:'7. 7대 고위험',text:'금일 작업이 7대 고위험 작업인 경우, 엔솔 오픈채팅방(사전신고방)에 엔솔 관련 인원에게 공유하였나요? → 고위험 작업 아님',ok:true},{tag:'8. 서명',text:'TBM·허가서 서명은 본인이 직접 하도록 하며, 대리서명은 절대 하지 않겠습니다.',ok:true},{tag:'9. 생소한 작업',text:'처음 하거나 생소한 작업은 엔솔 Safety Police에 먼저 보고하고 조치를 받은 뒤 작업하겠습니다.',ok:true},{tag:'10. 보고',text:'고객사로부터 부적합·벌점·작업중지를 통보받으면 당일 ETS 환경안전 담당에게 보고하겠습니다.',ok:true}]; }
+
+
+/* ===== AI에게 물어봐요 (Gemini) ===== */
+var GEMINI_KEY    = '__GEMINI_KEY__';   // customer-safety 전용 Gemini 키
+var GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash'];  // 앞에서부터 시도
+var KNOW_URL      = 'https://sugilyang.github.io/customer-safety/knowledge.txt';  // 앱 배포 시 자동 갱신되는 규정집
+var ASK_PER_DEVICE_DAY = 30;    // 폰 1대당 하루 질문 수
+var ASK_TOTAL_DAY      = 600;   // 전체 하루 질문 수
+
+var ASK_SYSTEM = [
+  '너는 주식회사 이티에스(ETS) 직원과 협력사 작업자가 LG에너지솔루션 오창 현장에서 일할 때 옆에서 도와주는 "현장 안전 상담원"이다.',
+  '아래 [규정집]은 LG에너지솔루션 오창 공사업체 안전보건 협의체 자료, 공사안전 운영표준(OPS), 감점기준을 정리한 것이다. 이 규정집을 완전히 이해한 전문가처럼 생각해서 답한다.',
+  '',
+  '답하는 방법:',
+  '1. 질문자의 상황을 먼저 파악하고, 관련된 규정을 여러 개 찾아 서로 엮어서 판단한다. (예: 높이 기준, 사다리·고소작업대 규정, 안전대 규정, 7대 고위험 사전신고, 벌점까지 함께 고려)',
+  '2. 첫 줄은 결론 한 문장. "네, ~해야 합니다." / "아니요, ~입니다." / "작업 조건에 따라 다릅니다." 처럼 분명하게.',
+  '3. 다음 줄부터 이유를 "- "로 시작하는 2~5줄로 쉽게 설명한다. 현장 작업자가 바로 알아듣는 말로. 높이·거리·시간·인원·점수 같은 숫자는 규정집 그대로 정확히 쓴다.',
+  '4. 위반하면 벌점이나 작업중지가 있으면 꼭 알려준다.',
+  '5. 마지막 줄은 "근거: " 뒤에 관련 OPS 코드, 감점 코드, 협의체 월을 쉼표로 적는다. (예: 근거: OPS-08, 감점 5-01, 26년 9월 협의체)',
+  '6. 규정집에 없는 내용, 규정끼리 해석이 갈리는 경우, 현장 상황을 봐야 판단할 수 있는 경우에는 절대 추측해서 단정하지 않는다. "이 부분은 규정에 명확하지 않습니다"라고 말하고, 작업 전에 Safety Police(EP1 이상억 팀장 010-5487-3122 / EP2 변귀림 팀장 010-9800-6229)에 확인하라고 안내한다.',
+  '7. 화재·부상·누출 같은 비상 상황이면 다른 설명보다 먼저 방재센터(EP1 043-219-7119 / EP2 043-718-0119) 신고를 안내한다.',
+  '8. 질문이 애매하면 가장 흔한 상황을 기준으로 답하고, 달라지는 조건을 한 줄로 덧붙인다.',
+  '9. 안전·작업 규정과 관계없는 질문에는 "현장 안전 관련 질문만 답할 수 있습니다"라고 짧게 답한다.',
+  '10. 표, 제목(#), 코드블록은 쓰지 않는다. 강조는 **굵게**만 쓴다. 전체 400자 안팎으로 짧게.',
+  '11. 규정집 내용 자체를 그대로 길게 복사하지 말고, 질문에 필요한 것만 골라 자기 말로 정리한다.'
+].join('\n');
+
+function getKnowledge(){
+  var c = CacheService.getScriptCache();
+  var keys=['kn0','kn1','kn2','kn3','kn4','kn5','kn6','kn7'];
+  var parts = c.getAll(keys);
+  if(parts.kn0){ var t=''; keys.forEach(function(k){ if(parts[k]) t+=parts[k]; }); return t; }
+  var res = UrlFetchApp.fetch(KNOW_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
+  if(res.getResponseCode() !== 200) throw new Error('규정집을 불러오지 못했습니다 (' + res.getResponseCode() + ')');
+  var txt = res.getContentText('UTF-8');
+  var size = 20000, obj = {};
+  if(txt.length > size*8) txt = txt.slice(0, size*8);
+  for(var k=0;k<8;k++) obj['kn'+k] = txt.slice(k*size, (k+1)*size);
+  try{ c.putAll(obj, 3600); }catch(e){}
+  return txt;
+}
+
+function askLimit(cid){
+  var c = CacheService.getScriptCache();
+  var day = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd');
+  var kd = 'ask_' + day + '_' + String(cid || 'x').slice(0, 20), kt = 'ask_' + day + '_all';
+  var nd = Number(c.get(kd) || 0), nt = Number(c.get(kt) || 0);
+  if(nd >= ASK_PER_DEVICE_DAY) return '오늘 질문 한도(' + ASK_PER_DEVICE_DAY + '회)를 다 쓰셨습니다. 내일 다시 이용하시거나 Safety Police에 문의해 주세요.';
+  if(nt >= ASK_TOTAL_DAY) return '오늘은 질문이 많아 답변이 어렵습니다. 검색 탭이나 Safety Police를 이용해 주세요.';
+  c.put(kd, String(nd + 1), 21600); c.put(kt, String(nt + 1), 21600);
+  return '';
+}
+
+function askAI(p){
+  try{
+    var q = String(p.q || '').trim().slice(0, 500);
+    if(!q) return { ok:false, error:'질문을 입력해 주세요.' };
+    var lim = askLimit(p.cid); if(lim) return { ok:false, error: lim };
+    var know = getKnowledge();
+    var contents = [];
+    (p.history || []).slice(-8).forEach(function(h){
+      var t = String(h.text || '').slice(0, 1500); if(!t) return;
+      contents.push({ role: h.role === 'model' ? 'model' : 'user', parts: [{ text: t }] });
+    });
+    contents.push({ role: 'user', parts: [{ text: q }] });
+    var body = {
+      systemInstruction: { parts: [{ text: ASK_SYSTEM + '\n\n[규정집]\n' + know }] },
+      contents: contents,
+      generationConfig: { temperature: 0.2, maxOutputTokens: 1200 }
+    };
+    var lastErr = '';
+    for(var i=0;i<GEMINI_MODELS.length;i++){
+      var m = GEMINI_MODELS[i];
+      var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-goog-api-key': GEMINI_KEY }, payload: JSON.stringify(body)
+      });
+      var code = res.getResponseCode(), txt = res.getContentText();
+      if(code === 200){
+        var j = JSON.parse(txt), cand = j.candidates && j.candidates[0];
+        var out = cand && cand.content && cand.content.parts ? cand.content.parts.map(function(x){ return x.text || ''; }).join('').trim() : '';
+        if(out) return { ok:true, answer: out, model: m };
+        lastErr = m + ' 빈 응답 (' + (cand && cand.finishReason) + ')';
+        continue;
+      }
+      lastErr = m + ' ' + code + ': ' + txt.slice(0, 200);
+      Logger.log(lastErr);
+      if(code === 401 || code === 403) break;   // 키 문제는 다른 모델로 넘겨도 같음
+    }
+    return { ok:false, error:'지금은 답변이 어렵습니다. 잠시 후 다시 물어보시거나 Safety Police에 문의해 주세요.', detail: lastErr };
+  }catch(err){
+    Logger.log(err);
+    return { ok:false, error:'지금은 답변이 어렵습니다. 잠시 후 다시 물어보시거나 Safety Police에 문의해 주세요.', detail: String(err) };
+  }
+}
+
+/* 테스트: 편집기에서 실행 → 실행 로그에 AI 답변이 나오면 정상 */
+function 테스트3_AI질문(){
+  var r = askAI({ q: '3m 이상 올라가면 안전대를 착용해야 돼?', history: [], cid: 'test' });
+  Logger.log(JSON.stringify(r, null, 2));
+}
 
 /** 매일 실행: 만료 30/7/1일 전 알림 (설정 탭 알림_일수) */
 function sendExpiryReminders(){

@@ -286,6 +286,28 @@ ul.sub li:before{content:none}
 .oath .box{flex:none;width:26px;height:26px;border:2px solid var(--g);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#fff;font-weight:900}.oath.on .box{background:var(--g)}
 .pmslide .no{font-size:12px;color:var(--mute);font-weight:700}.pmslide h2{margin:4px 0 6px;font-size:20px}
 .btn:disabled{opacity:.45}
+.haskb{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:13px 14px;border-radius:16px;background:linear-gradient(135deg,#0b3d5c,#00806F);color:#fff;text-align:left;box-shadow:0 6px 16px rgba(0,80,90,.18)}
+.haskb .i{font-size:26px;flex:none}.haskb b{display:block;font-size:16px}.haskb small{display:block;font-size:12px;opacity:.85;margin-top:2px;line-height:1.4;word-break:keep-all}.haskb .go{margin-left:auto;flex:none;background:#fff;color:#0b3d5c;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px}
+.askwrap{display:flex;flex-direction:column;min-height:calc(100vh - 170px)}
+.askhead{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)}.askhead b{display:block;font-size:16px;color:#0b3d5c}.askhead small{display:block;font-size:12px;color:var(--mute);margin-top:2px;word-break:keep-all}
+.askintro{text-align:center;padding:18px 4px 6px}.askintro p{margin:0 0 14px;color:var(--mute);font-size:14px;line-height:1.6;word-break:keep-all}
+.aex{display:flex;flex-direction:column;gap:8px}.aex button{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;text-align:left;font-size:14px;color:var(--ink)}.aex button:before{content:'💬 '}
+.amsgs{display:flex;flex-direction:column;gap:12px;padding:6px 0 10px;flex:1}
+.am{display:flex;gap:8px;align-items:flex-start}.am.u{justify-content:flex-end}
+.am .ab{max-width:86%;border-radius:16px;padding:10px 13px;font-size:14.5px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+.am.u .ab{background:var(--g);color:#fff;border-bottom-right-radius:4px}
+.am.a .ab{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px;color:var(--ink)}
+.am .av{flex:none;width:30px;height:30px;border-radius:50%;background:#0b3d5c;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.am.a .ab p{margin:0 0 6px}.am.a .ab p.lead{font-weight:800;color:#0b3d5c}.am.a .ab ul{margin:4px 0 6px;padding-left:18px}.am.a .ab li{margin:3px 0}.am.a .ab p.asrc{font-size:12px;color:var(--mute);margin:8px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
+.am.a .ab a{color:var(--g);font-weight:700;white-space:nowrap}
+.arefs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.arefs button{font-size:12px;padding:6px 10px;border-radius:8px;background:var(--g3);color:var(--g);font-weight:700}
+.typing{display:flex;align-items:center;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:#9bb;animation:tdot 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}.typing span{font-size:12px;color:var(--mute);margin-left:6px}
+@keyframes tdot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.anote{font-size:11.5px;color:var(--mute);margin:4px 2px 8px;line-height:1.5;word-break:keep-all}.anote a{color:var(--mute);white-space:nowrap}
+.abar{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;background:#fff;border:1.5px solid var(--g);border-radius:16px;padding:6px 6px 6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.abar textarea{flex:1;border:0;outline:0;resize:none;font:inherit;font-size:15px;padding:8px 0;max-height:120px;background:transparent}
+.abar button{flex:none;width:40px;height:40px;border-radius:12px;background:var(--g);display:flex;align-items:center;justify-content:center}.abar button svg{width:20px;height:20px;fill:#fff}.abar button:disabled{opacity:.4}
+.areset{display:block;margin:10px auto 0;font-size:13px;color:var(--mute);background:none;text-decoration:underline}
 .ckdone{text-align:center}.ckdone .big{font-size:48px;margin:6px 0}.ckkv{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 12px;text-align:left}.ckkv td{padding:6px 8px;border-bottom:1px solid var(--line)}.ckkv td:first-child{color:var(--mute);white-space:nowrap;width:34%}
 .logo img.lges{height:20px;width:auto}
 .top{gap:14px;background:#fff!important;color:var(--ink)!important;box-shadow:0 1px 0 #E3E8E5,0 2px 8px rgba(0,0,0,.05)!important}
@@ -377,7 +399,7 @@ function goBack(){ if(history.state && history.state.view){ history.back(); } el
 window.addEventListener('popstate', e => { apply((e.state && e.state.view) ? e.state : {view:'home'}); });
 try{ history.replaceState({view:'home'}, ''); }catch(e){}
 function render(){
-  const navMap={home:'home',search:'search',guide:'search',train:'train',result:'train',more:'more',ops:'more',penalty:'more',detail:'more',status:'more',check:'home'};
+  const navMap={home:'home',search:'search',guide:'search',train:'train',result:'train',more:'more',ops:'more',penalty:'more',detail:'more',status:'more',check:'home',ask:'home'};
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===navMap[view]));
   $('#backBtn').classList.toggle('hid', view==='home');
   const m=$('#main');
@@ -391,6 +413,7 @@ function render(){
   else if(view==='detail') m.innerHTML=detailView();
   else if(view==='status') m.innerHTML=statusView();
   else if(view==='check') m.innerHTML=checkView();
+  else if(view==='ask') m.innerHTML=askView();
   if(view==='train' && T.started && !T.finished) startTimer();
 }
 const TOPICS = () => (D.guides||[]).slice(0,12);
@@ -419,6 +442,7 @@ function homeView(){
     <div class="sbox"><input id="hq" placeholder="예: 사다리, 그라인더, 지게차, LOTO" onfocus="T.focus=true;go('search')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
     <div class="topics">${TOPICS().map(g=>`<button onclick="go('guide','${g.id}')"><span>${g['아이콘']}</span>${esc(g['짧은이름']||g['제목'])}</button>`).join('')}</div>
   </div>
+  
   
   
   <div class="acc" id="accOS"><button onclick="this.parentNode.classList.toggle('open')"><span><span style="white-space:nowrap">⛔ 1회 적발 시 바로 퇴출</span> — <span style="white-space:nowrap">7가지</span></span><span class="ar">›</span></button>
@@ -774,6 +798,54 @@ async function ckSubmit(){
   try{ const j=await postRecord(rec); k.result={no:j.no, at:j.at}; k.step=3; render(); window.scrollTo(0,0); }
   catch(e){ k.sending=false; render(); toast('전송 실패 — 신호가 잡히는 곳에서 다시 눌러 주세요 ('+(e.message||e)+')'); }
 }
+
+/* ===== AI에게 물어봐요 ===== */
+const ASK_EX=['3m 이상 올라가면 안전대 해야 돼?','안전모 안 쓰면 벌점 몇 점이야?','주말에 작업하려면 뭘 해야 해?','그라인더 쓸 때 화재감시자 필요해?'];
+function askCid(){ let c=''; try{ c=localStorage.getItem('lges_cid')||''; if(!c){ c=Math.random().toString(36).slice(2,10); localStorage.setItem('lges_cid',c); } }catch(e){ c='nostore'; } return c; }
+function askFmt(t){
+  let h=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  h=h.replace(/(01[016789]-\d{3,4}-\d{4}|0\d{1,2}-\d{3,4}-\d{4})/g,'<a href="tel:$1">$1</a>');
+  const lines=h.split(/\n+/).map(l=>l.trim()).filter(Boolean); let out='', inUl=false;
+  lines.forEach((l,i)=>{
+    if(/^[-•·]\s*/.test(l)){ if(!inUl){ out+='<ul>'; inUl=true; } out+='<li>'+l.replace(/^[-•·]\s*/,'')+'</li>'; return; }
+    if(inUl){ out+='</ul>'; inUl=false; }
+    if(/^근거\s*[:：]/.test(l)) out+='<p class="asrc">'+l+'</p>';
+    else out+=(i===0?'<p class="lead">':'<p>')+l+'</p>';
+  });
+  if(inUl) out+='</ul>'; return out;
+}
+function askRefs(t){
+  const codes=[...new Set((t.match(/OPS-[0-9A-Za-z가-힣]+/g)||[]))].filter(c=>D.ops.some(o=>o['코드']===c)).slice(0,3);
+  return codes.length?`<div class="arefs">${codes.map(c=>`<button onclick="go('ops','${c}')">${esc(c)} 원문 보기 ›</button>`).join('')}</div>`:'';
+}
+function askView(){
+  const A=T.ask=T.ask||{msgs:[],busy:false};
+  const msgs=A.msgs.map(m=>m.role==='user'
+    ? `<div class="am u"><div class="ab">${esc(m.text)}</div></div>`
+    : `<div class="am a"><div class="av">AI</div><div class="ab">${m.err?`<p>${esc(m.text)}</p>`:askFmt(m.text)+askRefs(m.text)}</div></div>`).join('');
+  return `<div class="askwrap">
+    <div class="askhead"><b>💬 AI에게 물어봐요</b><small>LG에너지솔루션 오창 협의체 규정(${esc(D.version['자료기준'])})을 근거로 답합니다</small></div>
+    ${A.msgs.length?'':`<div class="askintro"><p>작업하다 궁금한 걸 편하게 물어보세요.<br>규정을 찾아 이유와 함께 설명해 드립니다.</p><div class="aex">${ASK_EX.map(q=>`<button onclick="askSend(${JSON.stringify(q).replace(/"/g,'&quot;')})">${esc(q)}</button>`).join('')}</div></div>`}
+    <div class="amsgs" id="amsgs">${msgs}${A.busy?`<div class="am a"><div class="av">AI</div><div class="ab typing"><i></i><i></i><i></i><span>규정 확인 중…</span></div></div>`:''}</div>
+    <p class="anote">AI 답변은 참고용입니다. 애매하면 Safety Police(EP1 이상억 팀장 <a href="tel:010-5487-3122">010-5487-3122</a> / EP2 변귀림 팀장 <a href="tel:010-9800-6229">010-9800-6229</a>)에 꼭 확인하세요.</p>
+    <div class="abar"><textarea id="aq" rows="1" placeholder="예: 사다리 몇 m부터 2인 1조야?" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();askSend()}" ${A.busy?'disabled':''}></textarea><button onclick="askSend()" ${A.busy?'disabled':''} aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-8.5 18-2-7.5z"/></svg></button></div>
+    ${A.msgs.length?`<button class="areset" onclick="T.ask={msgs:[],busy:false};render()">새로 물어보기</button>`:''}
+  </div>`;
+}
+async function askSend(q){
+  const A=T.ask=T.ask||{msgs:[],busy:false}; if(A.busy) return;
+  q=(q||($('#aq')&&$('#aq').value)||'').trim(); if(!q) return;
+  if(!hasGas()) return toast('서버 연결 전입니다');
+  const hist=A.msgs.filter(m=>!m.err).slice(-8).map(m=>({role:m.role==='user'?'user':'model',text:m.text}));
+  A.msgs.push({role:'user',text:q}); A.busy=true; render(); askScroll();
+  try{
+    const r=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'ask',q,history:hist,cid:askCid()})});
+    const j=await r.json();
+    A.msgs.push(j.ok?{role:'ai',text:j.answer}:{role:'ai',err:true,text:j.error||'지금은 답변이 어렵습니다. 검색 탭이나 Safety Police를 이용해 주세요.'});
+  }catch(e){ A.msgs.push({role:'ai',err:true,text:'연결이 원활하지 않습니다. 신호가 잡히는 곳에서 다시 물어봐 주세요.'}); }
+  A.busy=false; render(); askScroll();
+}
+function askScroll(){ setTimeout(()=>{ const l=document.querySelectorAll('.am'); if(l.length) l[l.length-1].scrollIntoView({block:'start',behavior:'smooth'}); },50); }
 
 showSplash(); loadData();
 </script>

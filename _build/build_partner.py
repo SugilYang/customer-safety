@@ -20,6 +20,7 @@ R('<img class="lgo lglogo" src="../img/lg_logo.png" alt="LG"><div class="x"></di
 s=re.sub(r'<button data-v="train" onclick="go\(\'train\'\)">.*?</button>','',s,count=1)
 s=re.sub(r'<button class="hero2" onclick="go\(\'train\'\)">.*?</button>','',s,count=1,flags=re.S)
 s=re.sub(r'<button class="hero3" onclick="go\(\'check\'\)">.*?</button>','',s,count=1,flags=re.S)
+s=re.sub(r'<button class="haskb" onclick="go\(\'ask\'\)">.*?</button>','',s,count=1,flags=re.S)
 s=s.replace('고객사 현장에 들어가기 전, 아래 10가지','현장에 들어가기 전, 아래 10가지')
 s=s.replace('고객사로부터 부적합','LG로부터 부적합')
 # 더보기: 이수확인·관리자·ETS포털 제거
