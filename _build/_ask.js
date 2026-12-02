@@ -2,15 +2,18 @@
 /* ===== AI에게 물어봐요 ===== */
 const ASK_EX=['3m 이상 올라가면 안전대 해야 돼?','안전모 안 쓰면 벌점 몇 점이야?','주말에 작업하려면 뭘 해야 해?','그라인더 쓸 때 화재감시자 필요해?'];
 function askCid(){ let c=''; try{ c=localStorage.getItem('lges_cid')||''; if(!c){ c=Math.random().toString(36).slice(2,10); localStorage.setItem('lges_cid',c); } }catch(e){ c='nostore'; } return c; }
+const ASK_HL=/(\d+\s?점\s?감점|감점\s?\d+\s?점|\d+\s?점|작업\s?중지|One Strike Out|원\s?스트라이크\s?아웃|퇴출|출입\s?(?:정지|금지)|금지|인정하지 않[가-힣]*|절대)|(\d+인\s?1조|\d+(?:[.,]\d+)?\s?(?:mm|cm|m|kg|톤|분|시간|개월|일|명|개|회|%|℃|V|ppm)(?![a-zA-Z])(?:\s?(?:이상|이하|이내|미만|초과))?)/g;
+function askHl(h){ let dep=0; return h.split(/(<[^>]+>)/).map(seg=>{ if(seg[0]==='<'){ if(/^<a\b/.test(seg)) dep++; else if(/^<\/a/.test(seg)) dep--; return seg; } return dep?seg:seg.replace(ASK_HL,(m,r,b)=>r?`<em class="hr">${m}</em>`:`<em class="hb">${m}</em>`); }).join(''); }
 function askFmt(t){
   let h=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
   h=h.replace(/(01[016789]-\d{3,4}-\d{4}|0\d{1,2}-\d{3,4}-\d{4})/g,'<a href="tel:$1">$1</a>');
   const lines=h.split(/\n+/).map(l=>l.trim()).filter(Boolean); let out='', inUl=false;
   lines.forEach((l,i)=>{
-    if(/^[-•·]\s*/.test(l)){ if(!inUl){ out+='<ul>'; inUl=true; } out+='<li>'+l.replace(/^[-•·]\s*/,'')+'</li>'; return; }
+    if(/^[-•·]\s*/.test(l)){ if(!inUl){ out+='<ul>'; inUl=true; } out+='<li>'+askHl(l.replace(/^[-•·]\s*/,''))+'</li>'; return; }
     if(inUl){ out+='</ul>'; inUl=false; }
-    if(/^근거\s*[:：]/.test(l)) out+='<p class="asrc">'+l+'</p>';
-    else out+=(i===0?'<p class="lead">':'<p>')+l+'</p>';
+    if(/^근거\s*[:：]/.test(l)) out+='<p class="asrc"><span>근거</span>'+l.replace(/^근거\s*[:：]\s*/,'').split(/\s*,\s*/).filter(Boolean).map(x=>`<i>${x}</i>`).join('')+'</p>';
+    else if(i===0) out+=`<p class="lead ${/^(아니|안 ?됩|불가|금지)/.test(l)?'no':/^(네|예|맞|가능|필요)/.test(l)?'yes':''}">${askHl(l)}</p>`;
+    else out+='<p>'+askHl(l)+'</p>';
   });
   if(inUl) out+='</ul>'; return out;
 }
