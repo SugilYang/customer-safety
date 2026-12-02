@@ -220,7 +220,8 @@ function sampleItems(){ return [{tag:'1. 보호구',text:'모든 작업 인원�
 
 /* ===== AI에게 물어봐요 (Gemini) ===== */
 var GEMINI_KEY    = '__GEMINI_KEY__';   // customer-safety 전용 Gemini 키
-var GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash'];  // 앞에서부터 시도
+var GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];  // 앞에서부터 시도
+var ASK_RETRY_ROUNDS = 3;      // 모두 바쁠 때(503·429) 전체를 다시 도는 횟수 (2초·5초 대기 후 재시도)
 var KNOW_URL      = 'https://sugilyang.github.io/customer-safety/knowledge.txt';  // 앱 배포 시 자동 갱신되는 규정집
 var ASK_PER_DEVICE_DAY = 30;    // 폰 1대당 하루 질문 수
 var ASK_TOTAL_DAY      = 600;   // 전체 하루 질문 수
@@ -287,24 +288,30 @@ function askAI(p){
       contents: contents,
       generationConfig: { temperature: 0.2, maxOutputTokens: 1200 }
     };
-    var lastErr = '';
-    for(var i=0;i<GEMINI_MODELS.length;i++){
-      var m = GEMINI_MODELS[i];
-      var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
-        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-        headers: { 'x-goog-api-key': GEMINI_KEY }, payload: JSON.stringify(body)
-      });
-      var code = res.getResponseCode(), txt = res.getContentText();
-      if(code === 200){
-        var j = JSON.parse(txt), cand = j.candidates && j.candidates[0];
-        var out = cand && cand.content && cand.content.parts ? cand.content.parts.map(function(x){ return x.text || ''; }).join('').trim() : '';
-        if(out) return { ok:true, answer: out, model: m };
-        lastErr = m + ' 빈 응답 (' + (cand && cand.finishReason) + ')';
-        continue;
+    var lastErr = '', started = Date.now(), dead = {};
+    for(var round=0; round<ASK_RETRY_ROUNDS; round++){
+      if(round > 0){ Utilities.sleep(round === 1 ? 2000 : 5000); }
+      for(var i=0;i<GEMINI_MODELS.length;i++){
+        var m = GEMINI_MODELS[i];
+        if(dead[m]) continue;
+        if(Date.now() - started > 45000) break;   // 앱이 너무 오래 기다리지 않게 45초 안에서만 시도
+        var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+          method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+          headers: { 'x-goog-api-key': GEMINI_KEY }, payload: JSON.stringify(body)
+        });
+        var code = res.getResponseCode(), txt = res.getContentText();
+        if(code === 200){
+          var j = JSON.parse(txt), cand = j.candidates && j.candidates[0];
+          var out = cand && cand.content && cand.content.parts ? cand.content.parts.map(function(x){ return x.text || ''; }).join('').trim() : '';
+          if(out) return { ok:true, answer: out, model: m };
+          lastErr = m + ' 빈 응답 (' + (cand && cand.finishReason) + ')';
+          continue;
+        }
+        lastErr = m + ' ' + code + ': ' + txt.slice(0, 200);
+        Logger.log(lastErr);
+        if(code === 401 || code === 403) return { ok:false, error:'지금은 답변이 어렵습니다. 관리자에게 알려 주세요. (AI 키 오류)', detail: lastErr };
+        if(code === 400 || code === 404) dead[m] = true;   // 모델 없음·요청 오류는 다시 시도해도 같음
       }
-      lastErr = m + ' ' + code + ': ' + txt.slice(0, 200);
-      Logger.log(lastErr);
-      if(code === 401 || code === 403) break;   // 키 문제는 다른 모델로 넘겨도 같음
     }
     return { ok:false, error:'지금은 답변이 어렵습니다. 잠시 후 다시 물어보시거나 Safety Police에 문의해 주세요.', detail: lastErr };
   }catch(err){
