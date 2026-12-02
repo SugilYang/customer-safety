@@ -321,6 +321,25 @@ function askAI(p){
 }
 
 /* 테스트: 협의체 기록까지 읽는지 확인 */
+function 테스트5_진단(){
+  // 모델별로 ① 짧은 질문만 ② 규정집 포함 ③ 규정집+협의체 포함을 보내 어디서 막히는지 확인
+  var know = getKnowledge(), meet = (typeof KNOW_MEETINGS === 'string' ? KNOW_MEETINGS : '');
+  var cases = [['① 짧은 질문만', ''], ['② 규정집 포함', '[규정집]\n' + know], ['③ 규정집+협의체', '[규정집]\n' + know + '\n\n[협의체 기록]\n' + meet]];
+  var lines = ['규정집 ' + know.length + '자 / 협의체 ' + meet.length + '자'];
+  GEMINI_MODELS.forEach(function(m){
+    cases.forEach(function(c){
+      var body = { contents: [{ role:'user', parts:[{ text:'안전모 턱끈 안 매면 벌점 몇 점이야? 한 줄로.' }] }], generationConfig: { maxOutputTokens: 200 } };
+      if(c[1]) body.systemInstruction = { parts: [{ text: c[1] }] };
+      var t0 = Date.now(), res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+        method:'post', contentType:'application/json', muteHttpExceptions:true, headers:{ 'x-goog-api-key': GEMINI_KEY }, payload: JSON.stringify(body) });
+      var code = res.getResponseCode(), msg = '';
+      if(code !== 200){ try{ msg = JSON.parse(res.getContentText()).error.message.slice(0, 90); }catch(e){ msg = res.getContentText().slice(0, 90); } }
+      lines.push(m + ' | ' + c[0] + ' | ' + (code === 200 ? '성공' : '실패 ' + code) + ' | ' + ((Date.now()-t0)/1000).toFixed(1) + '초' + (msg ? ' | ' + msg : ''));
+      Utilities.sleep(800);
+    });
+  });
+  Logger.log('\n' + lines.join('\n'));
+}
 function 테스트4_협의체질문(){
   var r = askAI({ q: '이티에스 10월까지 페널티 누적 몇 점이고, 12월에 우리가 참석해야 하는 교육이나 행사 있어?', history: [], cid: 'test' });
   Logger.log(JSON.stringify(r, null, 2));
