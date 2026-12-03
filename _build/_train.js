@@ -111,10 +111,10 @@ async function submitTrain(){
   const rec={name,company,phone,email,note:'slides:'+D.slides.length+' at:'+new Date().toISOString().slice(0,16)};
   let j=null, lastErr=null;
   for(let a=0;a<2&&!j;a++){ try{ j=await postRecord(rec); }catch(e){ lastErr=e; await new Promise(r=>setTimeout(r,1500)); } }
-  if(j){ T.sent={name,company,email,expire:j.expire}; render(); window.scrollTo(0,0); return; }
+  if(j){ try{ localStorage.setItem('lges_done',JSON.stringify({expire:String(j.expire||'')})); }catch(e){} T.sent={name,company,email,expire:j.expire}; render(); window.scrollTo(0,0); return; }
   // 전송 실패 → 폰에 저장 후 자동 재전송
   const q=getQueue(); q.push(rec); setQueue(q);
   const exp=new Date(); exp.setMonth(exp.getMonth()+Number(setting('유효기간_개월',6)));
-  T.sent={name,company,email,expire:exp.toISOString().slice(0,10),queued:true}; render(); window.scrollTo(0,0);
+  try{ localStorage.setItem('lges_done',JSON.stringify({expire:exp.toISOString().slice(0,10)})); }catch(e){} T.sent={name,company,email,expire:exp.toISOString().slice(0,10),queued:true}; render(); window.scrollTo(0,0);
 }
 
