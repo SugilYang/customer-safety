@@ -159,6 +159,7 @@ ul.sub li:before{content:none}
 .am.a .ab em{font-style:normal;font-weight:800;white-space:nowrap}.am.a .ab em.hr{color:var(--red);background:var(--red-bg);border-radius:4px;padding:0 2px}.am.a .ab em.hb{color:#0B57D0}.am.a .ab b{font-weight:800}
 .am.a .ab p.asrc{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11.5px;color:var(--mute);margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line)}.am.a .ab p.asrc span{font-weight:800}.am.a .ab p.asrc i{font-style:normal;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:2px 8px;white-space:nowrap}
 .am.a .ab a{color:var(--g);font-weight:700;white-space:nowrap}
+.apre{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.am.a .ab .apre>p{font-size:12.5px;font-weight:800;color:var(--red);margin:0 0 6px}.am.a .ab .apre .prer{margin:0;padding:10px}.am.a .ab .apre .pb{gap:6px}.am.a .ab .apre .pb a{color:#fff;min-width:0;font-size:12.5px;padding:10px 2px}
 .arefs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.arefs button{font-size:12px;padding:6px 10px;border-radius:8px;background:var(--g3);color:var(--g);font-weight:700}
 /* ===== 홈 v2: 상황순 3묶음 ===== */
 .nw{white-space:nowrap}

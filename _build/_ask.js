@@ -21,11 +21,13 @@ function askRefs(t){
   const codes=[...new Set((t.match(/OPS-[0-9A-Za-z가-힣]+/g)||[]))].filter(c=>D.ops.some(o=>o['코드']===c)).slice(0,3);
   return codes.length?`<div class="arefs">${codes.map(c=>`<button onclick="go('ops','${c}')">${esc(c)} 원문 보기 ›</button>`).join('')}</div>`:'';
 }
+const ASK_HR=/7대\s?고위험|고위험\s?작업|사전\s?신고|3\s?(?:m|미터)\s?이상|전기실|활성화\s?공정|밀폐|화기\s?작업|용접|아크|산소\s?절단|15\s?(?:t|톤)|20\s?(?:t|톤)/i;
+function askPre(q,t){ return ASK_HR.test((q||'')+' '+(t||'')) ? `<div class="apre"><p>7대 고위험 작업이면 <span class="nw">전일 사전신고가 필요합니다.</span></p>${prereport(true)}</div>` : ''; }
 function askView(){
   const A=T.ask=T.ask||{msgs:[],busy:false};
-  const msgs=A.msgs.map(m=>m.role==='user'
+  const msgs=A.msgs.map((m,i)=>m.role==='user'
     ? `<div class="am u"><div class="ab">${esc(m.text)}</div></div>`
-    : `<div class="am a"><div class="av">AI</div><div class="ab">${m.err?`<p>${esc(m.text)}</p>`:askFmt(m.text)+askRefs(m.text)}</div></div>`).join('');
+    : `<div class="am a"><div class="av">AI</div><div class="ab">${m.err?`<p>${esc(m.text)}</p>`:askFmt(m.text)+askRefs(m.text)+askPre((A.msgs[i-1]||{}).text,m.text)}</div></div>`).join('');
   return `<div class="askwrap">
     <div class="askhead"><b>💬 AI에게 물어봐요</b><small>LG에너지솔루션 오창 협의체 규정(${esc(D.version['자료기준'])})을 근거로 답합니다</small></div>
     ${A.msgs.length?'':`<div class="askintro"><p>작업하다 궁금한 걸 편하게 물어보세요.<br>규정을 찾아 이유와 함께 설명해 드립니다.</p><div class="aex">${ASK_EX.map(q=>`<button onclick="askSend(${JSON.stringify(q).replace(/"/g,'&quot;')})">${esc(q)}</button>`).join('')}</div></div>`}
