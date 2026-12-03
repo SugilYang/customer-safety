@@ -39,11 +39,7 @@ function checkView(){
     <label>소속</label><input id="ckComp" value="${esc(k.company)}">
     <label>투입 인원</label><input id="ckHead" type="number" inputmode="numeric" value="${esc(k.headcount)}" placeholder="명">
     <button class="btn" style="margin-top:16px" onclick="ckNext1()">다음 — 10가지 약속</button></div>`;
-  if(k.step===2){ const left=pmLeft(k.pm);
-    return `<div class="card ckcard"><h3><span class="ic">☑️</span>현장 투입 전 10가지 약속 <small>2/2</small></h3>
-    <p class="ckhelp">항목을 하나씩 누르고, 7번은 해당하는 쪽을 고르세요. 마지막 서약까지 체크해야 제출됩니다.</p>
-    ${promiseList(k.pm)}
-    <div class="ckbtns"><button class="btn ghost" onclick="T.ck.step=1;render()">이전</button><button class="btn" id="ckSend" onclick="ckSubmit()" ${(k.sending||left)?'disabled':''}>${k.sending?'전송 중…':left?`${left}개 남음`:'제출 · 관리자에게 전달'}</button></div></div>`; }
+  if(k.step===2) return pmStepView(k);
   const r=k.result||{}; return `<div class="card ckcard ckdone"><div class="big">✅</div><h3 style="justify-content:center">현장 투입 전 약속 완료</h3>
     <table class="ckkv"><tr><td>접수번호</td><td><b>${esc(r.no||'-')}</b></td></tr><tr><td>일시</td><td>${esc(r.at||'')}</td></tr><tr><td>현장</td><td>${esc(k.site)}</td></tr><tr><td>설비명</td><td>${esc(k.project)}</td></tr><tr><td>책임자</td><td>${esc(k.name)} (${esc(k.company)})</td></tr><tr><td>7대 고위험</td><td>${esc(k.pm.q7)}</td></tr></table>
     <p class="ckhelp" style="text-align:center">사내 관리자에게 다우오피스 알림으로 전달되었습니다.</p>
@@ -63,3 +59,32 @@ async function ckSubmit(){
   try{ const j=await postRecord(rec); k.result={no:j.no, at:j.at}; k.step=3; render(); window.scrollTo(0,0); }
   catch(e){ k.sending=false; render(); toast('전송 실패 — 신호가 잡히는 곳에서 다시 눌러 주세요 ('+(e.message||e)+')'); }
 }
+
+/* ===== 현장관리책임자용: 한 화면에 약속 1개 (체크하면 다음으로) — 교육 마지막 장은 기존 목록 그대로 ===== */
+const PM_IMG={1:['p01'],2:['p02_2','p02'],3:['p03'],4:['p04'],6:['p06'],7:['p07'],8:['p08'],9:['p09'],10:['p10']};
+function pmStepView(k){
+  const P=D.promise, N=P.items.length, st=k.pm; st.cur=st.cur||1;
+  const bar=`<div class="pmtop"><button class="pmback" onclick="pmPrev()">‹ 이전</button><span class="pmcount"><b>${Math.min(st.cur,N)}</b> / ${N}</span></div>
+    <div class="pmbar"><i style="width:${Math.round((Math.min(st.cur,N+1)-1)/N*100)}%"></i></div>`;
+  if(st.cur>N){ const left=pmLeft(st);
+    return `<div class="card ckcard pmstep"><h3><span class="ic">☑️</span>10가지 약속 확인 <small>마지막</small></h3>${bar}
+      <ul class="pmsum">${P.items.map((it,i)=>{ const no=i+1, ok=(no===P.q7)?!!st.q7:!!st.done[no];
+        return `<li class="${ok?'y':''}"><button onclick="pmGo(${no})"><span class="box">${ok?'✓':''}</span><span>${no}. ${esc(it[0])}${no===P.q7&&st.q7?` <em>${esc(st.q7)}</em>`:''}</span></button></li>`; }).join('')}</ul>
+      <button class="oath ${st.oath?'on':''}" onclick="pmOath()"><span class="box">${st.oath?'✓':''}</span><span>${esc(P.oath)}</span></button>
+      <div class="ckbtns"><button class="btn" id="ckSend" onclick="ckSubmit()" ${(k.sending||left)?'disabled':''}>${k.sending?'전송 중…':left?`${left}개 남음`:'제출 · 관리자에게 전달'}</button></div></div>`; }
+  const no=st.cur, it=P.items[no-1], imgs=PM_IMG[no]||[];
+  const pics=imgs.length?`<div class="pmimgs">${imgs.map(f=>`<img src="${IMG}promise/${f}.jpg" alt="" onclick="pmZoom('${f}')">`).join('')}</div>`:'';
+  const body = no===P.q7
+    ? `<span class="hrisk">${P.highrisk.map((h,i)=>`<em>${'①②③④⑤⑥⑦'[i]} ${esc(h)}</em>`).join('')}<em class="nt">※ ${esc(P.highrisk_note)}</em></span>
+       <div class="pmq7">${P.q7_opts.map(o=>`<button class="${st.q7===o?'on':''}" onclick="pmStepQ7('${o}')">${esc(o)}</button>`).join('')}</div>`
+    : `<button class="btn pmok ${st.done[no]?'on':''}" onclick="pmStepOk(${no})"><span class="box">✓</span>${st.done[no]?'약속했습니다 · 다음':'약속합니다'}</button>`;
+  return `<div class="card ckcard pmstep"><h3><span class="ic">☑️</span>현장 투입 전 10가지 약속 <small>2/2</small></h3>${bar}
+    ${pics}<small class="pmtag">${no}. ${esc(it[0])}</small><p class="pmtext">${hlHtml(esc(it[1]))}</p>${body}</div>`;
+}
+function pmStepOk(no){ const st=T.ck.pm; st.done[no]=true; st.cur=no+1; render(); window.scrollTo(0,0); }
+function pmStepQ7(o){ const st=T.ck.pm; st.q7=o; st.cur=D.promise.q7+1; render(); window.scrollTo(0,0); }
+function pmPrev(){ const st=T.ck.pm; if((st.cur||1)<=1){ T.ck.step=1; } else st.cur--; render(); window.scrollTo(0,0); }
+function pmGo(no){ T.ck.pm.cur=no; render(); window.scrollTo(0,0); }
+function pmZoom(f){ const v=document.createElement('div'); v.className='viewer'; v.id='viewer';
+  v.innerHTML=`<div class="vh"><b>약속 관련 사례</b><button onclick="closeViewer()">닫기 ✕</button></div><div class="vb"><img src="${IMG}promise/${f}.jpg" alt=""><div class="tip">두 손가락으로 확대해서 보세요 · 출처: LG에너지솔루션 공사업체 안전보건 협의회 자료</div></div>`;
+  document.body.appendChild(v); document.body.style.overflow='hidden'; history.pushState({v:1},''); }
